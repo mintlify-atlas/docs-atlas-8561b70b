@@ -1,0 +1,228 @@
+{
+  "projectType": "cli-tool",
+  "projectName": "Windows Package Manager (WinGet)",
+  "projectDescription": "Windows Package Manager CLI for discovering, installing, upgrading, removing and configuring applications on Windows.",
+  "theme": "aspen",
+  "primaryColor": "#0078D4",
+  "lightColor": null,
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/sources",
+              "concepts/packages",
+              "concepts/manifests"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/package-management",
+              "guides/configuration-files",
+              "guides/private-sources",
+              "guides/group-policy"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/settings",
+              "configuration/experimental-features",
+              "configuration/dsc-integration"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "advanced/troubleshooting",
+              "advanced/building-from-source",
+              "advanced/completion"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "CLI Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "cli/overview"
+            ]
+          },
+          {
+            "group": "Package Commands",
+            "pages": [
+              "cli/install",
+              "cli/uninstall",
+              "cli/upgrade",
+              "cli/download",
+              "cli/list",
+              "cli/search",
+              "cli/show",
+              "cli/pin"
+            ]
+          },
+          {
+            "group": "Source Commands",
+            "pages": [
+              "cli/source",
+              "cli/source-add",
+              "cli/source-list",
+              "cli/source-update",
+              "cli/source-remove",
+              "cli/source-reset"
+            ]
+          },
+          {
+            "group": "Configuration Commands",
+            "pages": [
+              "cli/configure",
+              "cli/configure-show",
+              "cli/configure-list",
+              "cli/configure-test",
+              "cli/configure-validate"
+            ]
+          },
+          {
+            "group": "Import/Export",
+            "pages": [
+              "cli/export",
+              "cli/import"
+            ]
+          },
+          {
+            "group": "Utility Commands",
+            "pages": [
+              "cli/validate",
+              "cli/hash",
+              "cli/settings",
+              "cli/features"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "PowerShell",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "powershell/overview",
+              "powershell/getting-started"
+            ]
+          },
+          {
+            "group": "Microsoft.WinGet.Client",
+            "pages": [
+              "powershell/client/install-package",
+              "powershell/client/uninstall-package",
+              "powershell/client/update-package",
+              "powershell/client/find-package",
+              "powershell/client/get-package"
+            ]
+          },
+          {
+            "group": "Microsoft.WinGet.Configuration",
+            "pages": [
+              "powershell/configuration/overview",
+              "powershell/configuration/invoke-configuration",
+              "powershell/configuration/get-configuration"
+            ]
+          },
+          {
+            "group": "Microsoft.WinGet.DSC",
+            "pages": [
+              "powershell/dsc/overview",
+              "powershell/dsc/resources"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "COM API",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "com-api/overview",
+              "com-api/getting-started"
+            ]
+          },
+          {
+            "group": "Package Management",
+            "pages": [
+              "com-api/package-manager",
+              "com-api/package-catalog",
+              "com-api/install-options",
+              "com-api/uninstall-options"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "com-api/configuration-set",
+              "com-api/configuration-processor",
+              "com-api/configuration-unit"
+            ]
+          },
+          {
+            "group": "Reference",
+            "pages": [
+              "com-api/error-handling",
+              "com-api/events-progress"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Install, upgrade, and uninstall packages from the command line",
+    "Search and discover packages from multiple sources (winget, msstore)",
+    "Export and import package lists for reproducible environments",
+    "Configuration management with DSC integration",
+    "PowerShell modules for automation",
+    "COM API for programmatic access",
+    "Package pinning to prevent unwanted upgrades",
+    "Private repository support for enterprises"
+  ],
+  "publicApiSurface": [
+    "winget install",
+    "winget uninstall",
+    "winget upgrade",
+    "winget search",
+    "winget list",
+    "winget show",
+    "winget source",
+    "winget configure",
+    "winget export",
+    "winget import",
+    "winget pin",
+    "winget download",
+    "winget hash",
+    "winget validate",
+    "winget settings",
+    "winget features",
+    "Install-WinGetPackage",
+    "Uninstall-WinGetPackage",
+    "Update-WinGetPackage",
+    "Find-WinGetPackage",
+    "Get-WinGetPackage",
+    "PackageManager COM Interface",
+    "ConfigurationSet COM Interface"
+  ]
+}
