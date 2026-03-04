@@ -1,0 +1,165 @@
+---
+title: winget list
+description: Lists installed packages on the system
+---
+
+The `list` command displays packages installed on your system. You can also use the `ls` alias.
+
+## Syntax
+
+```bash
+winget list [<query>] [options]
+```
+
+## Arguments
+
+<ParamField path="query" type="string">
+  Filter installed packages by query string
+</ParamField>
+
+## Filter Options
+
+<ParamField path="--id" type="string">
+  Filter by package identifier
+</ParamField>
+
+<ParamField path="--name" type="string">
+  Filter by package name
+</ParamField>
+
+<ParamField path="--moniker" type="string">
+  Filter by package moniker
+</ParamField>
+
+<ParamField path="--tag" type="string">
+  Filter by package tag
+</ParamField>
+
+<ParamField path="--command" type="string">
+  Filter by command/executable name
+</ParamField>
+
+<ParamField path="-s, --source" type="string">
+  Filter by source where package is registered
+</ParamField>
+
+<ParamField path="-e, --exact" type="flag">
+  Use exact string matching for queries
+</ParamField>
+
+<ParamField path="-n, --count" type="number">
+  Limit number of results displayed
+</ParamField>
+
+<ParamField path="--scope" type="string">
+  Filter by installation scope: `user` or `machine`
+</ParamField>
+
+## Display Options
+
+<ParamField path="--upgrade-available" type="flag">
+  Show only packages with available upgrades
+</ParamField>
+
+<ParamField path="-u, --include-unknown" type="flag">
+  Include packages with unknown versions (requires --upgrade-available)
+</ParamField>
+
+<ParamField path="--include-pinned" type="flag">
+  Include pinned packages (requires --upgrade-available)
+</ParamField>
+
+<ParamField path="--details" type="flag">
+  Display detailed information for each package
+</ParamField>
+
+## Authentication
+
+<ParamField path="--header" type="string">
+  Custom HTTP header for source requests
+</ParamField>
+
+<ParamField path="--authentication-mode" type="string">
+  Authentication mode: `silent`, `silentPreferred`, `interactive`
+</ParamField>
+
+<ParamField path="--authentication-account" type="string">
+  Account to use for authentication
+</ParamField>
+
+<ParamField path="--accept-source-agreements" type="flag">
+  Accept all source agreements
+</ParamField>
+
+## Examples
+
+List all installed packages:
+```bash
+winget list
+```
+
+Search installed packages:
+```bash
+winget list python
+```
+
+List by exact ID:
+```bash
+winget list --id Python.Python.3.11 --exact
+```
+
+Show packages with updates available:
+```bash
+winget list --upgrade-available
+```
+
+Show updates including unknown versions:
+```bash
+winget list --upgrade-available --include-unknown
+```
+
+List from specific source:
+```bash
+winget list --source msstore
+```
+
+Limit results:
+```bash
+winget list --count 10
+```
+
+List packages by tag:
+```bash
+winget list --tag "development"
+```
+
+## Output Format
+
+The command displays a table with the following columns:
+
+- **Name** - Package display name
+- **Id** - Package identifier
+- **Version** - Installed version
+- **Available** - Latest available version (if applicable)
+- **Source** - Source where package is registered
+
+```
+Name                 Id                      Version    Available   Source
+--------------------------------------------------------------------
+Python 3.11.4        Python.Python.3.11      3.11.4     3.11.5      winget
+Microsoft PowerToys  Microsoft.PowerToys     0.70.0     0.71.0      winget
+Visual Studio Code   Microsoft.VisualStudio  1.80.0                 winget
+```
+
+## Exit Codes
+
+- `0` - Success
+- `0x8A150001` - No packages found matching query
+
+<Note>
+Packages installed outside of WinGet may not have version or update information available.
+</Note>
+
+<Note>
+Use `winget list --upgrade-available` as an alternative to `winget upgrade` for checking available updates without installing them.
+</Note>

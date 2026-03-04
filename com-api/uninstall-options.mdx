@@ -1,0 +1,628 @@
+---
+title: 'UninstallOptions'
+description: 'Configuration options for package uninstallation operations'
+---
+
+## Overview
+
+`UninstallOptions` provides control over package uninstallation behavior when calling `UninstallPackageAsync`.
+
+## Class Definition
+
+```csharp
+runtimeclass UninstallOptions
+{
+    UninstallOptions();
+    
+    // Version (not currently used)
+    PackageVersionId PackageVersionId;
+    
+    // Uninstall behavior
+    PackageUninstallMode PackageUninstallMode;
+    String LogOutputPath;
+    String CorrelationData;
+    
+    // Advanced options
+    Boolean Force;
+    PackageUninstallScope PackageUninstallScope;
+}
+```
+
+## Properties
+
+### PackageVersionId
+
+<ParamField path="PackageVersionId" type="PackageVersionId">
+  Not currently used. The installed version is always uninstalled.
+</ParamField>
+
+<Note>
+  This property is reserved for future use. Uninstall always targets the `CatalogPackage.InstalledVersion`.
+</Note>
+
+### PackageUninstallMode
+
+<ParamField path="PackageUninstallMode" type="PackageUninstallMode" default="Default">
+  Controls uninstaller UI behavior.
+</ParamField>
+
+**Values:**
+- `Default` - Uninstaller's default experience (may show UI)
+- `Silent` - Suppress UI where possible
+- `Interactive` - Show full uninstaller UI
+
+<CodeGroup>
+```csharp C#
+// Silent uninstallation (no UI)
+var options = new UninstallOptions()
+{
+    PackageUninstallMode = PackageUninstallMode.Silent
+};
+
+// Interactive uninstallation
+var interactiveOptions = new UninstallOptions()
+{
+    PackageUninstallMode = PackageUninstallMode.Interactive
+};
+
+// Default (uninstaller decides)
+var defaultOptions = new UninstallOptions()
+{
+    PackageUninstallMode = PackageUninstallMode.Default
+};
+```
+
+```cpp C++
+UninstallOptions options;
+options.PackageUninstallMode(PackageUninstallMode::Silent);
+
+UninstallOptions interactiveOptions;
+interactiveOptions.PackageUninstallMode(PackageUninstallMode::Interactive);
+```
+</CodeGroup>
+
+### PackageUninstallScope
+
+<ParamField path="PackageUninstallScope" type="PackageUninstallScope" default="Any">
+  Specifies uninstall scope (currently only applicable to MSIX packages).
+</ParamField>
+
+**Values:**
+- `Any` - Use default uninstall behavior
+- `User` - Uninstall for current user only (MSIX only)
+- `System` - Uninstall for all users (MSIX only)
+
+<CodeGroup>
+```csharp C#
+// Uninstall for current user only
+var options = new UninstallOptions()
+{
+    PackageUninstallScope = PackageUninstallScope.User
+};
+
+// Uninstall system-wide (requires admin for MSIX)
+var systemOptions = new UninstallOptions()
+{
+    PackageUninstallScope = PackageUninstallScope.System
+};
+```
+
+```cpp C++
+UninstallOptions options;
+options.PackageUninstallScope(PackageUninstallScope::User);
+
+UninstallOptions systemOptions;
+systemOptions.PackageUninstallScope(PackageUninstallScope::System);
+```
+</CodeGroup>
+
+<Note>
+  `PackageUninstallScope` currently only affects MSIX packages. For other installer types, this setting is ignored.
+</Note>
+
+### LogOutputPath
+
+<ParamField path="LogOutputPath" type="String">
+  Path to write uninstallation log file.
+</ParamField>
+
+<CodeGroup>
+```csharp C#
+var logPath = Path.Combine(
+    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+    "WinGet", "Logs", $"uninstall-{DateTime.Now:yyyyMMdd-HHmmss}.log"
+);
+
+var options = new UninstallOptions()
+{
+    LogOutputPath = logPath
+};
+
+Console.WriteLine($"Uninstall log will be written to: {logPath}");
+```
+
+```cpp C++
+UninstallOptions options;
+options.LogOutputPath(LR"(C:\Logs\uninstall.log)");
+```
+</CodeGroup>
+
+### Force
+
+<ParamField path="Force" type="Boolean" default="false">
+  Force uninstallation, bypassing non-security related checks.
+</ParamField>
+
+<CodeGroup>
+```csharp C#
+var options = new UninstallOptions()
+{
+    Force = true // Override non-critical failures
+};
+```
+
+```cpp C++
+UninstallOptions options;
+options.Force(true);
+```
+</CodeGroup>
+
+### CorrelationData
+
+<ParamField path="CorrelationData" type="String">
+  JSON-encoded correlation data returned in result.
+</ParamField>
+
+<CodeGroup>
+```csharp C#
+using System.Text.Json;
+
+var correlationData = new
+{
+    SessionId = Guid.NewGuid().ToString(),
+    Operation = "uninstall",
+    Timestamp = DateTime.UtcNow
+};
+
+var options = new UninstallOptions()
+{
+    CorrelationData = JsonSerializer.Serialize(correlationData)
+};
+
+var result = await manager.UninstallPackageAsync(package, options);
+
+// Retrieve correlation data from result
+Console.WriteLine($"Correlation: {result.CorrelationData}");
+```
+
+```cpp C++
+UninstallOptions options;
+options.CorrelationData(LR"({"sessionId":"abc123","operation":"uninstall"})");
+```
+</CodeGroup>
+
+## Complete Example
+
+### Finding and Uninstalling a Package
+
+<CodeGroup>
+```csharp C#
+using Microsoft.Management.Deployment;
+using System;
+using System.Threading.Tasks;
+
+async Task UninstallPackageByIdAsync(string packageId)
+{
+    var manager = new PackageManager();
+    
+    // Get installed packages catalog
+    var catalogRef = manager.GetLocalPackageCatalog(
+        LocalPackageCatalog.InstalledPackages
+    );
+    
+    var connectResult = await catalogRef.ConnectAsync();
+    if (connectResult.Status != ConnectResultStatus.Ok)
+    {
+        Console.WriteLine($"Failed to connect to catalog: {connectResult.Status}");
+        return;
+    }
+    
+    // Search for installed package
+    var findOptions = new FindPackagesOptions();
+    findOptions.Selectors.Add(new PackageMatchFilter()
+    {
+        Field = PackageMatchField.Id,
+        Value = packageId,
+        Option = PackageFieldMatchOption.Equals
+    });
+    
+    var findResult = await connectResult.PackageCatalog.FindPackagesAsync(findOptions);
+    
+    if (findResult.Status != FindPackagesResultStatus.Ok)
+    {
+        Console.WriteLine($"Search failed: {findResult.Status}");
+        return;
+    }
+    
+    if (findResult.Matches.Count == 0)
+    {
+        Console.WriteLine($"Package '{packageId}' is not installed");
+        return;
+    }
+    
+    var package = findResult.Matches[0].CatalogPackage;
+    var installedVersion = package.InstalledVersion;
+    
+    Console.WriteLine($"Found: {package.Name}");
+    Console.WriteLine($"Installed Version: {installedVersion.Version}");
+    Console.WriteLine($"\nUninstalling...");
+    
+    // Configure uninstall options
+    var uninstallOptions = new UninstallOptions()
+    {
+        PackageUninstallMode = PackageUninstallMode.Silent,
+        LogOutputPath = Path.Combine(
+            Path.GetTempPath(),
+            $"uninstall-{packageId}-{DateTime.Now:yyyyMMdd-HHmmss}.log"
+        )
+    };
+    
+    // Uninstall with progress tracking
+    var operation = manager.UninstallPackageAsync(package, uninstallOptions);
+    
+    operation.Progress = (op, progress) =>
+    {
+        Console.WriteLine($"State: {progress.State}");
+        
+        if (progress.UninstallationProgress > 0)
+        {
+            Console.WriteLine($"Progress: {progress.UninstallationProgress * 100:F1}%");
+        }
+    };
+    
+    var result = await operation;
+    
+    // Check result
+    if (result.Status == UninstallResultStatus.Ok)
+    {
+        Console.WriteLine("\nUninstallation successful!");
+        
+        if (result.RebootRequired)
+        {
+            Console.WriteLine("A reboot is required to complete the uninstallation.");
+        }
+    }
+    else
+    {
+        Console.WriteLine($"\nUninstallation failed: {result.Status}");
+        Console.WriteLine($"HRESULT: 0x{result.ExtendedErrorCode:X8}");
+        
+        if (result.Status == UninstallResultStatus.UninstallError)
+        {
+            Console.WriteLine($"Uninstaller Error Code: 0x{result.UninstallerErrorCode:X}");
+        }
+        
+        Console.WriteLine($"\nCheck log file: {uninstallOptions.LogOutputPath}");
+    }
+}
+
+// Usage
+await UninstallPackageByIdAsync("Microsoft.PowerToys");
+```
+
+```cpp C++
+#include <winrt/Microsoft.Management.Deployment.h>
+#include <iostream>
+
+using namespace winrt;
+using namespace Microsoft::Management::Deployment;
+
+IAsyncAction UninstallPackageByIdAsync(hstring packageId)
+{
+    PackageManager manager;
+    
+    // Get installed packages catalog
+    auto catalogRef = manager.GetLocalPackageCatalog(
+        LocalPackageCatalog::InstalledPackages
+    );
+    
+    auto connectResult = co_await catalogRef.ConnectAsync();
+    if (connectResult.Status() != ConnectResultStatus::Ok)
+    {
+        std::wcout << L"Failed to connect to catalog" << std::endl;
+        co_return;
+    }
+    
+    // Search for installed package
+    FindPackagesOptions findOptions;
+    PackageMatchFilter filter;
+    filter.Field(PackageMatchField::Id);
+    filter.Value(packageId);
+    filter.Option(PackageFieldMatchOption::Equals);
+    findOptions.Selectors().Append(filter);
+    
+    auto findResult = co_await connectResult.PackageCatalog().FindPackagesAsync(findOptions);
+    
+    if (findResult.Matches().Size() == 0)
+    {
+        std::wcout << L"Package not installed" << std::endl;
+        co_return;
+    }
+    
+    auto package = findResult.Matches().GetAt(0).CatalogPackage();
+    auto installedVersion = package.InstalledVersion();
+    
+    std::wcout << L"Found: " << package.Name().c_str() << std::endl;
+    std::wcout << L"Version: " << installedVersion.Version().c_str() << std::endl;
+    std::wcout << L"\nUninstalling..." << std::endl;
+    
+    // Configure uninstall options
+    UninstallOptions uninstallOptions;
+    uninstallOptions.PackageUninstallMode(PackageUninstallMode::Silent);
+    uninstallOptions.LogOutputPath(LR"(C:\Temp\uninstall.log)");
+    
+    // Uninstall with progress
+    auto operation = manager.UninstallPackageAsync(package, uninstallOptions);
+    
+    operation.Progress([](auto const& op, UninstallProgress const& progress)
+    {
+        std::wcout << L"State: " << static_cast<int>(progress.State) << std::endl;
+        
+        if (progress.UninstallationProgress > 0)
+        {
+            std::wcout << L"Progress: " << (progress.UninstallationProgress * 100) 
+                      << L"%" << std::endl;
+        }
+    });
+    
+    auto result = co_await operation;
+    
+    if (result.Status() == UninstallResultStatus::Ok)
+    {
+        std::wcout << L"\nUninstallation successful!" << std::endl;
+        
+        if (result.RebootRequired())
+        {
+            std::wcout << L"Reboot required" << std::endl;
+        }
+    }
+    else
+    {
+        std::wcout << L"\nUninstallation failed" << std::endl;
+    }
+}
+```
+</CodeGroup>
+
+## UninstallResult
+
+```csharp
+runtimeclass UninstallResult
+{
+    String CorrelationData { get; };
+    Boolean RebootRequired { get; };
+    UninstallResultStatus Status { get; };
+    HRESULT ExtendedErrorCode { get; };
+    UInt32 UninstallerErrorCode { get; };
+}
+```
+
+### UninstallResultStatus
+
+**Values:**
+- `Ok` - Uninstallation successful
+- `BlockedByPolicy` - Blocked by group policy
+- `CatalogError` - Catalog error
+- `InternalError` - Internal error
+- `InvalidOptions` - Invalid options provided
+- `UninstallError` - Uninstaller failed
+- `ManifestError` - Manifest error
+
+<CodeGroup>
+```csharp C#
+var result = await manager.UninstallPackageAsync(package, options);
+
+switch (result.Status)
+{
+    case UninstallResultStatus.Ok:
+        Console.WriteLine("Success!");
+        break;
+        
+    case UninstallResultStatus.UninstallError:
+        Console.WriteLine($"Uninstaller failed with code: 0x{result.UninstallerErrorCode:X}");
+        break;
+        
+    case UninstallResultStatus.BlockedByPolicy:
+        Console.WriteLine("Blocked by group policy");
+        break;
+        
+    default:
+        Console.WriteLine($"Failed: {result.Status}");
+        Console.WriteLine($"HRESULT: 0x{result.ExtendedErrorCode:X8}");
+        break;
+}
+
+if (result.RebootRequired)
+{
+    Console.WriteLine("\nA system reboot is required.");
+}
+```
+
+```cpp C++
+auto result = co_await manager.UninstallPackageAsync(package, options);
+
+switch (result.Status())
+{
+    case UninstallResultStatus::Ok:
+        std::wcout << L"Success!" << std::endl;
+        break;
+        
+    case UninstallResultStatus::UninstallError:
+        std::wcout << L"Uninstaller failed: 0x" << std::hex 
+                  << result.UninstallerErrorCode() << std::endl;
+        break;
+        
+    case UninstallResultStatus::BlockedByPolicy:
+        std::wcout << L"Blocked by policy" << std::endl;
+        break;
+        
+    default:
+        std::wcout << L"Failed" << std::endl;
+        break;
+}
+
+if (result.RebootRequired())
+{
+    std::wcout << L"Reboot required" << std::endl;
+}
+```
+</CodeGroup>
+
+## UninstallProgress
+
+```csharp
+struct UninstallProgress
+{
+    PackageUninstallProgressState State;
+    Double UninstallationProgress;
+}
+```
+
+### PackageUninstallProgressState
+
+**Values:**
+- `Queued` - Uninstall is queued but not active
+- `Uninstalling` - Uninstallation in progress
+- `PostUninstall` - Cleanup actions in progress
+- `Finished` - Operation completed
+
+<CodeGroup>
+```csharp C#
+operation.Progress = (op, progress) =>
+{
+    switch (progress.State)
+    {
+        case PackageUninstallProgressState.Queued:
+            Console.WriteLine("Queued...");
+            break;
+            
+        case PackageUninstallProgressState.Uninstalling:
+            Console.WriteLine($"Uninstalling... {progress.UninstallationProgress * 100:F1}%");
+            break;
+            
+        case PackageUninstallProgressState.PostUninstall:
+            Console.WriteLine("Cleaning up...");
+            break;
+            
+        case PackageUninstallProgressState.Finished:
+            Console.WriteLine("Finished");
+            break;
+    }
+};
+```
+
+```cpp C++
+operation.Progress([](auto const& op, UninstallProgress const& progress)
+{
+    switch (progress.State)
+    {
+        case PackageUninstallProgressState::Queued:
+            std::wcout << L"Queued..." << std::endl;
+            break;
+            
+        case PackageUninstallProgressState::Uninstalling:
+            std::wcout << L"Uninstalling... " 
+                      << (progress.UninstallationProgress * 100) 
+                      << L"%" << std::endl;
+            break;
+            
+        case PackageUninstallProgressState::PostUninstall:
+            std::wcout << L"Cleaning up..." << std::endl;
+            break;
+            
+        case PackageUninstallProgressState::Finished:
+            std::wcout << L"Finished" << std::endl;
+            break;
+    }
+});
+```
+</CodeGroup>
+
+## Common Scenarios
+
+### Silent Uninstallation
+
+<CodeGroup>
+```csharp C#
+var options = new UninstallOptions()
+{
+    PackageUninstallMode = PackageUninstallMode.Silent
+};
+```
+
+```cpp C++
+UninstallOptions options;
+options.PackageUninstallMode(PackageUninstallMode::Silent);
+```
+</CodeGroup>
+
+### Uninstall with Logging
+
+<CodeGroup>
+```csharp C#
+var options = new UninstallOptions()
+{
+    PackageUninstallMode = PackageUninstallMode.Silent,
+    LogOutputPath = @"C:\Logs\uninstall.log"
+};
+```
+
+```cpp C++
+UninstallOptions options;
+options.PackageUninstallMode(PackageUninstallMode::Silent);
+options.LogOutputPath(LR"(C:\Logs\uninstall.log)");
+```
+</CodeGroup>
+
+### Force Uninstallation
+
+<CodeGroup>
+```csharp C#
+var options = new UninstallOptions()
+{
+    PackageUninstallMode = PackageUninstallMode.Silent,
+    Force = true
+};
+```
+
+```cpp C++
+UninstallOptions options;
+options.PackageUninstallMode(PackageUninstallMode::Silent);
+options.Force(true);
+```
+</CodeGroup>
+
+### User-Scoped MSIX Uninstall
+
+<CodeGroup>
+```csharp C#
+var options = new UninstallOptions()
+{
+    PackageUninstallMode = PackageUninstallMode.Silent,
+    PackageUninstallScope = PackageUninstallScope.User
+};
+```
+
+```cpp C++
+UninstallOptions options;
+options.PackageUninstallMode(PackageUninstallMode::Silent);
+options.PackageUninstallScope(PackageUninstallScope::User);
+```
+</CodeGroup>
+
+## Related Types
+
+- [PackageManager](/com-api/package-manager) - Use UninstallOptions with UninstallPackageAsync
+- [InstallOptions](/com-api/install-options) - Installation options
+- [Error Handling](/com-api/error-handling) - Handle uninstallation errors
+- [Events & Progress](/com-api/events-progress) - Track uninstallation progress

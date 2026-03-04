@@ -1,0 +1,231 @@
+---
+title: winget pin
+description: Manages package pins to control upgrade behavior
+---
+
+The `pin` command manages package pins. Pinning prevents packages from being upgraded beyond a specified version.
+
+## Subcommands
+
+- `winget pin add` - Add a pin to a package
+- `winget pin remove` - Remove a pin from a package
+- `winget pin list` - List all pinned packages
+- `winget pin reset` - Reset all pins
+
+## winget pin add
+
+Pins a package at its current version or a specified version.
+
+### Syntax
+
+```bash
+winget pin add [<query>] [options]
+```
+
+### Options
+
+<ParamField path="query" type="string">
+  Package to pin
+</ParamField>
+
+<ParamField path="--id" type="string">
+  Pin by package identifier
+</ParamField>
+
+<ParamField path="--name" type="string">
+  Pin by package name
+</ParamField>
+
+<ParamField path="--moniker" type="string">
+  Pin by package moniker
+</ParamField>
+
+<ParamField path="--tag" type="string">
+  Filter by package tag
+</ParamField>
+
+<ParamField path="--command" type="string">
+  Filter by command name
+</ParamField>
+
+<ParamField path="-s, --source" type="string">
+  Source where package is registered
+</ParamField>
+
+<ParamField path="-e, --exact" type="flag">
+  Use exact string matching
+</ParamField>
+
+<ParamField path="-v, --version" type="string">
+  Pin to specific version or version range (e.g., "1.2.*")
+</ParamField>
+
+<ParamField path="--blocking" type="flag">
+  Create blocking pin (prevents all upgrades)
+</ParamField>
+
+<ParamField path="--installed" type="flag">
+  Pin at currently installed version
+</ParamField>
+
+<ParamField path="--force" type="flag">
+  Override existing pin
+</ParamField>
+
+### Examples
+
+```bash
+# Pin at installed version
+winget pin add Microsoft.PowerToys
+
+# Pin to specific version
+winget pin add Microsoft.PowerToys --version 0.70.0
+
+# Pin with version range (allow patches)
+winget pin add Microsoft.PowerToys --version 0.70.*
+
+# Create blocking pin
+winget pin add Microsoft.PowerToys --blocking
+
+# Pin currently installed version
+winget pin add Microsoft.PowerToys --installed
+```
+
+## winget pin remove
+
+Removes a pin from a package.
+
+### Syntax
+
+```bash
+winget pin remove [<query>] [options]
+```
+
+### Options
+
+Same filter options as `pin add`: `--id`, `--name`, `--moniker`, `--source`, etc.
+
+### Examples
+
+```bash
+# Remove pin by ID
+winget pin remove Microsoft.PowerToys
+
+# Remove pin with exact match
+winget pin remove --id Microsoft.PowerToys --exact
+```
+
+## winget pin list
+
+Lists all pinned packages.
+
+### Syntax
+
+```bash
+winget pin list [<query>] [options]
+```
+
+### Options
+
+Supports filter options to narrow results: `--id`, `--name`, `--moniker`, `--source`
+
+### Examples
+
+```bash
+# List all pins
+winget pin list
+
+# List pins matching query
+winget pin list python
+```
+
+### Output Format
+
+```
+Name                 Id                    Version    Pin Type    Source
+------------------------------------------------------------------------
+Microsoft PowerToys  Microsoft.PowerToys   0.70.*     Gating      winget
+Python 3.11          Python.Python.3.11    3.11.4     Blocking    winget
+```
+
+## winget pin reset
+
+Resets (removes) all pins or pins from a specific source.
+
+### Syntax
+
+```bash
+winget pin reset [options]
+```
+
+### Options
+
+<ParamField path="--force" type="flag">
+  Required to confirm reset operation
+</ParamField>
+
+<ParamField path="--source" type="string">
+  Reset only pins from specified source
+</ParamField>
+
+### Examples
+
+```bash
+# Reset all pins (shows preview)
+winget pin reset
+
+# Reset all pins (execute)
+winget pin reset --force
+
+# Reset pins from specific source
+winget pin reset --force --source winget
+```
+
+## Pin Types
+
+### Blocking Pin
+
+Prevents all upgrades of the package. Created with `--blocking` flag.
+
+```bash
+winget pin add Microsoft.PowerToys --blocking
+```
+
+### Gating Pin
+
+Prevents upgrades beyond a specified version. Created with `--version` flag.
+
+```bash
+winget pin add Microsoft.PowerToys --version 0.70.0
+```
+
+### Version Ranges
+
+Supports wildcard patterns:
+
+- `0.70.*` - Allow patch updates
+- `0.*` - Allow minor and patch updates
+- `*` - Allow all updates (effectively no pin)
+
+## Bypassing Pins
+
+Pins can be bypassed using the `--force` flag with upgrade commands:
+
+```bash
+winget upgrade Microsoft.PowerToys --force
+```
+
+## Exit Codes
+
+- `0` - Success
+- `0x8A150001` - Package not found
+- `0x8A15002D` - Pin already exists
+- `0x8A15002E` - Pin not found
+
+<Note>
+Pins are stored locally and apply only to the current user's WinGet configuration.
+</Note>
+
+<Warning>
+Using `winget pin reset --force` removes all pins immediately without confirmation.
+</Warning>

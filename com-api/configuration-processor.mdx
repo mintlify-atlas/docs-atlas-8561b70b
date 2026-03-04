@@ -1,0 +1,745 @@
+---
+title: 'ConfigurationProcessor'
+description: 'Apply, test, and manage configuration sets and units'
+---
+
+## Overview
+
+`ConfigurationProcessor` is the central class for interacting with configuration sets. It provides methods to:
+
+- Open and parse configuration files
+- Apply configuration sets to the system
+- Test if the system matches the desired state
+- Get current system state
+- Check for conflicts between configurations
+- Manage configuration history
+
+## Class Definition
+
+```csharp
+runtimeclass ConfigurationProcessor
+{
+    ConfigurationProcessor(IConfigurationSetProcessorFactory factory);
+    
+    // Diagnostics
+    event EventHandler<IDiagnosticInformation> Diagnostics;
+    DiagnosticLevel MinimumLevel;
+    
+    // Telemetry
+    String Caller;
+    Guid ActivityIdentifier;
+    Boolean GenerateTelemetryEvents;
+    
+    // Events
+    event TypedEventHandler<ConfigurationSet, ConfigurationChangeData> ConfigurationChange;
+    
+    // History
+    IVector<ConfigurationSet> GetConfigurationHistory();
+    IAsyncOperation<IVector<ConfigurationSet>> GetConfigurationHistoryAsync();
+    
+    // Opening configurations
+    OpenConfigurationSetResult OpenConfigurationSet(IInputStream stream);
+    IAsyncOperation<OpenConfigurationSetResult> OpenConfigurationSetAsync(IInputStream stream);
+    
+    // Conflict detection
+    IVector<ConfigurationConflict> CheckForConflicts(
+        IVectorView<ConfigurationSet> configurationSets, 
+        Boolean includeConfigurationHistory
+    );
+    IAsyncOperation<IVector<ConfigurationConflict>> CheckForConflictsAsync(
+        IVectorView<ConfigurationSet> configurationSets, 
+        Boolean includeConfigurationHistory
+    );
+    
+    // Details
+    GetConfigurationSetDetailsResult GetSetDetails(
+        ConfigurationSet configurationSet, 
+        ConfigurationUnitDetailFlags detailFlags
+    );
+    IAsyncOperationWithProgress<GetConfigurationSetDetailsResult, GetConfigurationUnitDetailsResult> 
+        GetSetDetailsAsync(
+            ConfigurationSet configurationSet, 
+            ConfigurationUnitDetailFlags detailFlags
+        );
+    
+    GetConfigurationUnitDetailsResult GetUnitDetails(
+        ConfigurationUnit unit, 
+        ConfigurationUnitDetailFlags detailFlags
+    );
+    IAsyncOperation<GetConfigurationUnitDetailsResult> GetUnitDetailsAsync(
+        ConfigurationUnit unit, 
+        ConfigurationUnitDetailFlags detailFlags
+    );
+    
+    // Apply operations
+    ApplyConfigurationSetResult ApplySet(
+        ConfigurationSet configurationSet, 
+        ApplyConfigurationSetFlags flags
+    );
+    IAsyncOperationWithProgress<ApplyConfigurationSetResult, ConfigurationSetChangeData> 
+        ApplySetAsync(
+            ConfigurationSet configurationSet, 
+            ApplyConfigurationSetFlags flags
+        );
+    
+    ApplyConfigurationUnitResult ApplyUnit(ConfigurationUnit unit);
+    IAsyncOperation<ApplyConfigurationUnitResult> ApplyUnitAsync(ConfigurationUnit unit);
+    
+    // Test operations
+    TestConfigurationSetResult TestSet(ConfigurationSet configurationSet);
+    IAsyncOperationWithProgress<TestConfigurationSetResult, TestConfigurationUnitResult> 
+        TestSetAsync(ConfigurationSet configurationSet);
+    
+    TestConfigurationUnitResult TestUnit(ConfigurationUnit unit);
+    IAsyncOperation<TestConfigurationUnitResult> TestUnitAsync(ConfigurationUnit unit);
+    
+    // Get settings
+    GetConfigurationUnitSettingsResult GetUnitSettings(ConfigurationUnit unit);
+    IAsyncOperation<GetConfigurationUnitSettingsResult> GetUnitSettingsAsync(ConfigurationUnit unit);
+    
+    GetAllConfigurationUnitSettingsResult GetAllUnitSettings(ConfigurationUnit unit);
+    IAsyncOperation<GetAllConfigurationUnitSettingsResult> GetAllUnitSettingsAsync(ConfigurationUnit unit);
+    
+    // Find processors
+    IVector<IConfigurationUnitProcessorDetails> FindUnitProcessors(FindUnitProcessorsOptions findOptions);
+    IAsyncOperation<IVector<IConfigurationUnitProcessorDetails>> FindUnitProcessorsAsync(FindUnitProcessorsOptions findOptions);
+    
+    // Get all units
+    GetAllConfigurationUnitsResult GetAllUnits(ConfigurationUnit unit);
+    IAsyncOperation<GetAllConfigurationUnitsResult> GetAllUnitsAsync(ConfigurationUnit unit);
+}
+```
+
+## Constructor
+
+### ConfigurationProcessor()
+
+Creates a configuration processor with the specified factory.
+
+<ParamField path="factory" type="IConfigurationSetProcessorFactory" required>
+  The processor factory implementation (e.g., PowerShell DSC)
+</ParamField>
+
+<CodeGroup>
+```csharp C#
+using Microsoft.Management.Configuration;
+
+// Create PowerShell DSC factory
+var factory = await ConfigurationStaticFunctions
+    .CreateConfigurationSetProcessorFactoryAsync("pwsh");
+
+var processor = new ConfigurationProcessor(factory);
+
+// Configure diagnostics
+processor.MinimumLevel = DiagnosticLevel.Informational;
+processor.Caller = "MyApp";
+processor.GenerateTelemetryEvents = true;
+```
+
+```cpp C++
+using namespace Microsoft::Management::Configuration;
+
+auto factory = co_await ConfigurationStaticFunctions::
+    CreateConfigurationSetProcessorFactoryAsync(L"pwsh");
+
+ConfigurationProcessor processor{ factory };
+processor.MinimumLevel(DiagnosticLevel::Informational);
+processor.Caller(L"MyApp");
+```
+</CodeGroup>
+
+## Opening Configuration Sets
+
+### OpenConfigurationSetAsync()
+
+Loads a configuration set from a stream.
+
+<ParamField path="stream" type="IInputStream" required>
+  Input stream containing YAML configuration
+</ParamField>
+
+<ResponseField name="Returns" type="IAsyncOperation<OpenConfigurationSetResult>">
+  Result containing the loaded configuration set or error details
+</ResponseField>
+
+<CodeGroup>
+```csharp C#
+using Windows.Storage;
+
+// Open configuration file
+var file = await StorageFile.GetFileFromPathAsync(
+    @"C:\Configs\setup.yml"
+);
+
+using (var stream = await file.OpenReadAsync())
+{
+    var openResult = await processor.OpenConfigurationSetAsync(stream);
+    
+    if (openResult.ResultCode == 0)
+    {
+        var configSet = openResult.Set;
+        Console.WriteLine($"Loaded: {configSet.Name}");
+        Console.WriteLine($"Units: {configSet.Units.Count}");
+        Console.WriteLine($"Schema: {configSet.SchemaVersion}");
+        
+        // List units
+        foreach (var unit in configSet.Units)
+        {
+            Console.WriteLine($"  - {unit.Type} ({unit.Identifier})");
+        }
+    }
+    else
+    {
+        Console.WriteLine($"Failed to open configuration:");
+        Console.WriteLine($"  HRESULT: 0x{openResult.ResultCode:X8}");
+        Console.WriteLine($"  Field: {openResult.Field}");
+        Console.WriteLine($"  Value: {openResult.Value}");
+        Console.WriteLine($"  Location: Line {openResult.Line}, Column {openResult.Column}");
+    }
+}
+```
+
+```cpp C++
+using namespace Windows::Storage;
+
+auto file = co_await StorageFile::GetFileFromPathAsync(
+    LR"(C:\Configs\setup.yml)"
+);
+
+auto stream = co_await file.OpenReadAsync();
+auto openResult = co_await processor.OpenConfigurationSetAsync(stream);
+
+if (openResult.ResultCode() == 0)
+{
+    auto configSet = openResult.Set();
+    std::wcout << L"Loaded: " << configSet.Name().c_str() << std::endl;
+    std::wcout << L"Units: " << configSet.Units().Size() << std::endl;
+}
+else
+{
+    std::wcout << L"Failed to open: 0x" << std::hex 
+              << openResult.ResultCode() << std::endl;
+    std::wcout << L"Field: " << openResult.Field().c_str() << std::endl;
+    std::wcout << L"Line: " << openResult.Line() << std::endl;
+}
+```
+</CodeGroup>
+
+## Applying Configurations
+
+### ApplySetAsync()
+
+Applies a configuration set to the system.
+
+<ParamField path="configurationSet" type="ConfigurationSet" required>
+  The configuration set to apply
+</ParamField>
+
+<ParamField path="flags" type="ApplyConfigurationSetFlags" required>
+  Flags controlling application behavior
+</ParamField>
+
+<ResponseField name="Returns" type="IAsyncOperationWithProgress<ApplyConfigurationSetResult, ConfigurationSetChangeData>">
+  Async operation with progress updates
+</ResponseField>
+
+**ApplyConfigurationSetFlags values:**
+- `None` - Default behavior
+- `DoNotOverwriteMatchingOriginSet` - Create new instance instead of updating existing
+- `PerformConsistencyCheckOnly` - Only validate, don't apply
+
+<CodeGroup>
+```csharp C#
+var configSet = openResult.Set;
+
+// Apply configuration with progress tracking
+var operation = processor.ApplySetAsync(
+    configSet,
+    ApplyConfigurationSetFlags.None
+);
+
+operation.Progress = (op, data) =>
+{
+    switch (data.Change)
+    {
+        case ConfigurationSetChangeEventType.SetStateChanged:
+            Console.WriteLine($"Set State: {data.SetState}");
+            break;
+            
+        case ConfigurationSetChangeEventType.UnitStateChanged:
+            Console.WriteLine($"Unit: {data.Unit.Type}");
+            Console.WriteLine($"  State: {data.UnitState}");
+            
+            if (data.UnitState == ConfigurationUnitState.Completed)
+            {
+                var result = data.ResultInformation;
+                if (result.ResultCode == 0)
+                {
+                    Console.WriteLine($"  ✓ Success");
+                }
+                else
+                {
+                    Console.WriteLine($"  ✗ Failed: {result.Description}");
+                    Console.WriteLine($"    HRESULT: 0x{result.ResultCode:X8}");
+                    Console.WriteLine($"    Details: {result.Details}");
+                }
+            }
+            break;
+    }
+};
+
+var applyResult = await operation;
+
+Console.WriteLine($"\nApply Result: 0x{applyResult.ResultCode:X8}");
+Console.WriteLine($"Unit Results: {applyResult.UnitResults.Count}");
+
+foreach (var unitResult in applyResult.UnitResults)
+{
+    Console.WriteLine($"  {unitResult.Unit.Type}: {unitResult.State}");
+    
+    if (unitResult.State == ConfigurationUnitState.Completed)
+    {
+        Console.WriteLine($"    Previously in desired state: {unitResult.PreviouslyInDesiredState}");
+        Console.WriteLine($"    Reboot required: {unitResult.RebootRequired}");
+    }
+}
+```
+
+```cpp C++
+auto configSet = openResult.Set();
+
+auto operation = processor.ApplySetAsync(
+    configSet,
+    ApplyConfigurationSetFlags::None
+);
+
+operation.Progress(
+    [](auto const& op, ConfigurationSetChangeData const& data)
+{
+    if (data.Change() == ConfigurationSetChangeEventType::UnitStateChanged)
+    {
+        std::wcout << L"Unit: " << data.Unit().Type().c_str() << std::endl;
+        std::wcout << L"  State: " << static_cast<int>(data.UnitState()) 
+                  << std::endl;
+        
+        if (data.UnitState() == ConfigurationUnitState::Completed)
+        {
+            auto result = data.ResultInformation();
+            if (result.ResultCode() == 0)
+            {
+                std::wcout << L"  Success" << std::endl;
+            }
+            else
+            {
+                std::wcout << L"  Failed: " 
+                          << result.Description().c_str() << std::endl;
+            }
+        }
+    }
+});
+
+auto applyResult = co_await operation;
+
+std::wcout << L"Apply Result: 0x" << std::hex 
+          << applyResult.ResultCode() << std::endl;
+```
+</CodeGroup>
+
+## Testing Configurations
+
+### TestSetAsync()
+
+Tests if the system state matches the configuration set.
+
+<ParamField path="configurationSet" type="ConfigurationSet" required>
+  The configuration set to test
+</ParamField>
+
+<ResponseField name="Returns" type="IAsyncOperationWithProgress<TestConfigurationSetResult, TestConfigurationUnitResult>">
+  Async operation with progress for each unit tested
+</ResponseField>
+
+<CodeGroup>
+```csharp C#
+var configSet = openResult.Set;
+
+var operation = processor.TestSetAsync(configSet);
+
+operation.Progress = (op, unitResult) =>
+{
+    Console.WriteLine($"Testing: {unitResult.Unit.Type}");
+    Console.WriteLine($"  Result: {unitResult.TestResult}");
+    
+    if (unitResult.ResultInformation.ResultCode != 0)
+    {
+        Console.WriteLine($"  Error: {unitResult.ResultInformation.Description}");
+    }
+};
+
+var testResult = await operation;
+
+Console.WriteLine($"\nOverall Test Result: {testResult.TestResult}");
+Console.WriteLine($"\nUnit Results:");
+
+foreach (var unitResult in testResult.UnitResults)
+{
+    Console.WriteLine($"  {unitResult.Unit.Type}:");
+    
+    switch (unitResult.TestResult)
+    {
+        case ConfigurationTestResult.Positive:
+            Console.WriteLine($"    ✓ System is in desired state");
+            break;
+            
+        case ConfigurationTestResult.Negative:
+            Console.WriteLine($"    ✗ System is NOT in desired state");
+            break;
+            
+        case ConfigurationTestResult.Failed:
+            Console.WriteLine($"    ✗ Test failed: {unitResult.ResultInformation.Description}");
+            break;
+            
+        case ConfigurationTestResult.NotRun:
+            Console.WriteLine($"    - Test not run");
+            break;
+    }
+}
+```
+
+```cpp C++
+auto configSet = openResult.Set();
+
+auto operation = processor.TestSetAsync(configSet);
+
+operation.Progress(
+    [](auto const& op, TestConfigurationUnitResult const& unitResult)
+{
+    std::wcout << L"Testing: " << unitResult.Unit().Type().c_str() 
+              << std::endl;
+    std::wcout << L"  Result: " 
+              << static_cast<int>(unitResult.TestResult()) << std::endl;
+});
+
+auto testResult = co_await operation;
+
+std::wcout << L"Overall: " 
+          << static_cast<int>(testResult.TestResult()) << std::endl;
+
+for (auto const& unitResult : testResult.UnitResults())
+{
+    std::wcout << unitResult.Unit().Type().c_str() << L": ";
+    
+    switch (unitResult.TestResult())
+    {
+        case ConfigurationTestResult::Positive:
+            std::wcout << L"In desired state" << std::endl;
+            break;
+        case ConfigurationTestResult::Negative:
+            std::wcout << L"NOT in desired state" << std::endl;
+            break;
+        default:
+            break;
+    }
+}
+```
+</CodeGroup>
+
+## Getting Details
+
+### GetSetDetailsAsync()
+
+Retrieves detailed information about all units in a configuration set.
+
+<ParamField path="configurationSet" type="ConfigurationSet" required>
+  The configuration set
+</ParamField>
+
+<ParamField path="detailFlags" type="ConfigurationUnitDetailFlags" required>
+  Level of detail to retrieve
+</ParamField>
+
+**ConfigurationUnitDetailFlags values:**
+- `None` - No details
+- `Local` - Only local data
+- `Catalog` - Query catalog (no downloads)
+- `Download` - Download modules (don't load)
+- `Load` - Download and load modules
+- `ReadOnly` - Local | Catalog
+
+<CodeGroup>
+```csharp C#
+var configSet = openResult.Set;
+
+var operation = processor.GetSetDetailsAsync(
+    configSet,
+    ConfigurationUnitDetailFlags.Load
+);
+
+operation.Progress = (op, unitDetails) =>
+{
+    Console.WriteLine($"Loading details for: {unitDetails.Unit.Type}");
+};
+
+var detailsResult = await operation;
+
+foreach (var unitDetails in detailsResult.UnitResults)
+{
+    var unit = unitDetails.Unit;
+    var details = unitDetails.Details;
+    
+    if (details != null)
+    {
+        Console.WriteLine($"\nUnit: {unit.Type}");
+        Console.WriteLine($"  Description: {details.UnitDescription}");
+        Console.WriteLine($"  Module: {details.ModuleName}");
+        Console.WriteLine($"  Version: {details.Version}");
+        Console.WriteLine($"  Author: {details.Author}");
+        Console.WriteLine($"  Publisher: {details.Publisher}");
+        Console.WriteLine($"  Is Public: {details.IsPublic}");
+        Console.WriteLine($"  Is Local: {details.IsLocal}");
+        
+        if (details.UnitDocumentationUri != null)
+        {
+            Console.WriteLine($"  Docs: {details.UnitDocumentationUri}");
+        }
+        
+        // Settings details
+        Console.WriteLine($"  Settings:");
+        foreach (var setting in details.Settings)
+        {
+            Console.WriteLine($"    - {setting.Identifier}");
+            Console.WriteLine($"      Description: {setting.Description}");
+            Console.WriteLine($"      Type: {setting.Type}");
+            Console.WriteLine($"      Required: {setting.IsRequired}");
+            Console.WriteLine($"      IsKey: {setting.IsKey}");
+        }
+    }
+    else if (unitDetails.ResultInformation.ResultCode != 0)
+    {
+        Console.WriteLine($"\nFailed to get details for: {unit.Type}");
+        Console.WriteLine($"  Error: {unitDetails.ResultInformation.Description}");
+    }
+}
+```
+
+```cpp C++
+auto configSet = openResult.Set();
+
+auto operation = processor.GetSetDetailsAsync(
+    configSet,
+    ConfigurationUnitDetailFlags::Load
+);
+
+auto detailsResult = co_await operation;
+
+for (auto const& unitDetails : detailsResult.UnitResults())
+{
+    auto details = unitDetails.Details();
+    
+    if (details)
+    {
+        std::wcout << L"Unit: " << unitDetails.Unit().Type().c_str() 
+                  << std::endl;
+        std::wcout << L"  Description: " 
+                  << details.UnitDescription().c_str() << std::endl;
+        std::wcout << L"  Module: " << details.ModuleName().c_str() 
+                  << std::endl;
+        std::wcout << L"  Version: " << details.Version().c_str() 
+                  << std::endl;
+    }
+}
+```
+</CodeGroup>
+
+## Checking for Conflicts
+
+### CheckForConflictsAsync()
+
+Checks for conflicts between configuration sets.
+
+<ParamField path="configurationSets" type="IVectorView<ConfigurationSet>" required>
+  Configuration sets to check
+</ParamField>
+
+<ParamField path="includeConfigurationHistory" type="Boolean" required>
+  Whether to check against previously applied configurations
+</ParamField>
+
+<CodeGroup>
+```csharp C#
+var configSet = openResult.Set;
+
+// Check against history
+var configSets = new List<ConfigurationSet> { configSet };
+var conflicts = await processor.CheckForConflictsAsync(
+    configSets.AsReadOnly(),
+    includeConfigurationHistory: true
+);
+
+if (conflicts.Count > 0)
+{
+    Console.WriteLine($"Found {conflicts.Count} conflicts:");
+    
+    foreach (var conflict in conflicts)
+    {
+        Console.WriteLine($"\nConflict Type: {conflict.Conflict}");
+        Console.WriteLine($"  First Set: {conflict.FirstSet.Name}");
+        Console.WriteLine($"  Second Set: {conflict.SecondSet.Name}");
+        
+        switch (conflict.Conflict)
+        {
+            case ConfigurationConflictType.MatchingOrigin:
+                Console.WriteLine($"  Both sets have same origin: {conflict.FirstSet.Origin}");
+                break;
+                
+            case ConfigurationConflictType.IdenticalSetApplied:
+                Console.WriteLine($"  Identical set already applied");
+                break;
+                
+            case ConfigurationConflictType.SettingsConflict:
+                Console.WriteLine($"  First Unit: {conflict.FirstUnit.Type}");
+                Console.WriteLine($"  Second Unit: {conflict.SecondUnit.Type}");
+                Console.WriteLine($"  Conflicting settings:");
+                
+                foreach (var setting in conflict.Settings)
+                {
+                    Console.WriteLine($"    {setting.Name}");
+                    Console.WriteLine($"      First: {setting.FirstValue}");
+                    Console.WriteLine($"      Second: {setting.SecondValue}");
+                }
+                break;
+        }
+    }
+}
+else
+{
+    Console.WriteLine("No conflicts detected");
+}
+```
+
+```cpp C++
+auto configSet = openResult.Set();
+
+std::vector<ConfigurationSet> sets;
+sets.push_back(configSet);
+
+auto conflicts = co_await processor.CheckForConflictsAsync(
+    winrt::single_threaded_vector(std::move(sets)).GetView(),
+    true
+);
+
+if (conflicts.Size() > 0)
+{
+    std::wcout << L"Found " << conflicts.Size() << L" conflicts" << std::endl;
+    
+    for (auto const& conflict : conflicts)
+    {
+        std::wcout << L"Conflict Type: " 
+                  << static_cast<int>(conflict.Conflict()) << std::endl;
+        std::wcout << L"  First Set: " 
+                  << conflict.FirstSet().Name().c_str() << std::endl;
+        std::wcout << L"  Second Set: " 
+                  << conflict.SecondSet().Name().c_str() << std::endl;
+    }
+}
+```
+</CodeGroup>
+
+## Configuration History
+
+### GetConfigurationHistoryAsync()
+
+Retrieves previously applied configuration sets.
+
+<CodeGroup>
+```csharp C#
+var history = await processor.GetConfigurationHistoryAsync();
+
+Console.WriteLine($"Configuration History ({history.Count} sets):\n");
+
+foreach (var configSet in history)
+{
+    Console.WriteLine($"Name: {configSet.Name}");
+    Console.WriteLine($"  Origin: {configSet.Origin}");
+    Console.WriteLine($"  State: {configSet.State}");
+    Console.WriteLine($"  Instance ID: {configSet.InstanceIdentifier}");
+    Console.WriteLine($"  First Apply: {configSet.FirstApply}");
+    
+    if (configSet.ApplyBegun != default)
+    {
+        Console.WriteLine($"  Last Apply Begun: {configSet.ApplyBegun}");
+    }
+    
+    if (configSet.ApplyEnded != default)
+    {
+        Console.WriteLine($"  Last Apply Ended: {configSet.ApplyEnded}");
+        
+        var duration = configSet.ApplyEnded - configSet.ApplyBegun;
+        Console.WriteLine($"  Duration: {duration.TotalSeconds:F2}s");
+    }
+    
+    Console.WriteLine($"  Units: {configSet.Units.Count}");
+    Console.WriteLine();
+}
+```
+
+```cpp C++
+auto history = co_await processor.GetConfigurationHistoryAsync();
+
+std::wcout << L"Configuration History (" << history.Size() 
+          << L" sets)" << std::endl;
+
+for (auto const& configSet : history)
+{
+    std::wcout << L"Name: " << configSet.Name().c_str() << std::endl;
+    std::wcout << L"  Origin: " << configSet.Origin().c_str() << std::endl;
+    std::wcout << L"  State: " << static_cast<int>(configSet.State()) 
+              << std::endl;
+    std::wcout << L"  Units: " << configSet.Units().Size() << std::endl;
+}
+```
+</CodeGroup>
+
+## Diagnostics
+
+### Diagnostics Event
+
+Receive diagnostic information from the configuration system.
+
+<CodeGroup>
+```csharp C#
+processor.MinimumLevel = DiagnosticLevel.Verbose;
+
+processor.Diagnostics += (sender, diagnostics) =>
+{
+    var level = diagnostics.Level switch
+    {
+        DiagnosticLevel.Verbose => "[VERBOSE]",
+        DiagnosticLevel.Informational => "[INFO]",
+        DiagnosticLevel.Warning => "[WARN]",
+        DiagnosticLevel.Error => "[ERROR]",
+        DiagnosticLevel.Critical => "[CRITICAL]",
+        _ => "[UNKNOWN]"
+    };
+    
+    Console.WriteLine($"{level} {diagnostics.Message}");
+};
+```
+
+```cpp C++
+processor.MinimumLevel(DiagnosticLevel::Verbose);
+
+processor.Diagnostics([](auto const& sender, IDiagnosticInformation const& diagnostics)
+{
+    std::wcout << L"[" << static_cast<int>(diagnostics.Level()) << L"] "
+              << diagnostics.Message().c_str() << std::endl;
+});
+```
+</CodeGroup>
+
+## Related Types
+
+- [ConfigurationSet](/com-api/configuration-set) - Configuration set structure
+- [ConfigurationUnit](/com-api/configuration-unit) - Individual configuration units
+- [Events & Progress](/com-api/events-progress) - Progress tracking
+- [Error Handling](/com-api/error-handling) - Handle configuration errors

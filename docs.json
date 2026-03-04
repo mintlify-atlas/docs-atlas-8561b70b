@@ -1,122 +1,205 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "Windows Package Manager (WinGet)",
+  "theme": "aspen",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#0078D4",
+    "light": "#0078D4",
+    "dark": "#0078D4"
   },
-  "favicon": "/favicon.svg",
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/microsoft/winget-cli"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/microsoft/winget-cli"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Documentation",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Get Started",
             "pages": [
-              "index",
-              "quickstart",
-              "development"
+              "introduction",
+              "installation",
+              "quickstart"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Core Concepts",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
+              "concepts/sources",
+              "concepts/packages",
+              "concepts/manifests"
             ]
           },
           {
-            "group": "Writing content",
+            "group": "Guides",
             "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
+              "guides/package-management",
+              "guides/configuration-files",
+              "guides/private-sources",
+              "guides/group-policy"
             ]
           },
           {
-            "group": "AI tools",
+            "group": "Configuration",
             "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "configuration/settings",
+              "configuration/experimental-features",
+              "configuration/dsc-integration"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "advanced/troubleshooting",
+              "advanced/building-from-source",
+              "advanced/completion"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "CLI Reference",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Overview",
             "pages": [
-              "api-reference/introduction"
+              "cli/overview"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "Package Commands",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "cli/install",
+              "cli/uninstall",
+              "cli/upgrade",
+              "cli/download",
+              "cli/list",
+              "cli/search",
+              "cli/show",
+              "cli/pin"
+            ]
+          },
+          {
+            "group": "Source Commands",
+            "pages": [
+              "cli/source",
+              "cli/source-add",
+              "cli/source-list",
+              "cli/source-update",
+              "cli/source-remove",
+              "cli/source-reset"
+            ]
+          },
+          {
+            "group": "Configuration Commands",
+            "pages": [
+              "cli/configure",
+              "cli/configure-show",
+              "cli/configure-list",
+              "cli/configure-test",
+              "cli/configure-validate"
+            ]
+          },
+          {
+            "group": "Import/Export",
+            "pages": [
+              "cli/export",
+              "cli/import"
+            ]
+          },
+          {
+            "group": "Utility Commands",
+            "pages": [
+              "cli/validate",
+              "cli/hash",
+              "cli/settings",
+              "cli/features"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "PowerShell",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "powershell/overview",
+              "powershell/getting-started"
+            ]
+          },
+          {
+            "group": "Microsoft.WinGet.Client",
+            "pages": [
+              "powershell/client/install-package",
+              "powershell/client/uninstall-package",
+              "powershell/client/update-package",
+              "powershell/client/find-package",
+              "powershell/client/get-package"
+            ]
+          },
+          {
+            "group": "Microsoft.WinGet.Configuration",
+            "pages": [
+              "powershell/configuration/overview",
+              "powershell/configuration/invoke-configuration",
+              "powershell/configuration/get-configuration"
+            ]
+          },
+          {
+            "group": "Microsoft.WinGet.DSC",
+            "pages": [
+              "powershell/dsc/overview",
+              "powershell/dsc/resources"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "COM API",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "com-api/overview",
+              "com-api/getting-started"
+            ]
+          },
+          {
+            "group": "Package Management",
+            "pages": [
+              "com-api/package-manager",
+              "com-api/package-catalog",
+              "com-api/install-options",
+              "com-api/uninstall-options"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "com-api/configuration-set",
+              "com-api/configuration-processor",
+              "com-api/configuration-unit"
+            ]
+          },
+          {
+            "group": "Reference",
+            "pages": [
+              "com-api/error-handling",
+              "com-api/events-progress"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }

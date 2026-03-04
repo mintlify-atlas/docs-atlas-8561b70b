@@ -1,0 +1,659 @@
+---
+title: Package Management
+description: Master package management workflows with WinGet including installing, upgrading, and managing dependencies
+---
+
+# Package Management
+
+Learn how to effectively manage software packages using WinGet, from basic installation to advanced dependency handling and batch operations.
+
+## Installing Packages
+
+### Basic Installation
+
+Install a package using its exact identifier:
+
+```bash
+winget install --id Microsoft.PowerToys
+```
+
+Install a specific version:
+
+```bash
+winget install powertoys --version 0.15.2
+```
+
+### Installation Options
+
+<Accordion title="Scope Selection">
+  Choose between user or machine-level installation:
+  
+  ```bash
+  # Install for current user only
+  winget install --id Git.Git --scope user
+  
+  # Install for all users (requires admin)
+  winget install --id Git.Git --scope machine
+  ```
+</Accordion>
+
+<Accordion title="Silent vs Interactive Mode">
+  Control installer interaction:
+  
+  ```bash
+  # Silent installation (no UI)
+  winget install --id Microsoft.VisualStudioCode -h
+  
+  # Interactive installation
+  winget install --id Microsoft.VisualStudioCode -i
+  ```
+</Accordion>
+
+<Accordion title="Custom Install Location">
+  Specify where to install (if supported by the package):
+  
+  ```bash
+  winget install --id Contoso.App --location "C:\CustomApps"
+  ```
+</Accordion>
+
+### Advanced Installation
+
+<Steps>
+  <Step title="Search for the Package">
+    Find the exact package identifier:
+    
+    ```bash
+    winget search "visual studio code"
+    ```
+  </Step>
+  
+  <Step title="Review Package Details">
+    Check available versions and metadata:
+    
+    ```bash
+    winget show --id Microsoft.VisualStudioCode
+    ```
+  </Step>
+  
+  <Step title="Install with Options">
+    Combine multiple options for precise control:
+    
+    ```bash
+    winget install --id Microsoft.VisualStudioCode \
+      --version 1.85.0 \
+      --scope user \
+      --architecture x64 \
+      --locale en-US \
+      --accept-package-agreements
+    ```
+  </Step>
+</Steps>
+
+## Upgrading Packages
+
+### Single Package Upgrade
+
+Upgrade a specific package to the latest version:
+
+```bash
+winget upgrade --id Microsoft.PowerToys
+```
+
+Upgrade to a specific version:
+
+```bash
+winget upgrade powertoys --version 0.75.0
+```
+
+### Bulk Upgrades
+
+List all available updates:
+
+```bash
+winget upgrade
+```
+
+Upgrade all packages at once:
+
+```bash
+winget upgrade --all
+```
+
+<Warning>
+  When using `--all`, packages with blocking pins will be skipped. Use `--include-pinned` to override non-blocking pins.
+</Warning>
+
+### Upgrade Strategies
+
+<CodeGroup>
+```bash Conservative Upgrade
+# Only upgrade packages with known current versions
+winget upgrade --all
+```
+
+```bash Aggressive Upgrade
+# Include packages with unknown versions
+winget upgrade --all --include-unknown
+```
+
+```bash Clean Upgrade
+# Uninstall previous version before installing new
+winget upgrade --id Contoso.App --uninstall-previous
+```
+</CodeGroup>
+
+## Managing Dependencies
+
+### Dependency Types
+
+WinGet supports four types of dependencies as defined in package manifests:
+
+<CardGroup cols={2}>
+  <Card title="Windows Features" icon="windows">
+    System features like .NET Framework, IIS, or WSL
+  </Card>
+  
+  <Card title="Windows Libraries" icon="book">
+    Runtime libraries like Visual C++ Redistributables
+  </Card>
+  
+  <Card title="Package Dependencies" icon="box">
+    Other packages from the same source
+  </Card>
+  
+  <Card title="External Dependencies" icon="link">
+    Dependencies from outside the package source
+  </Card>
+</CardGroup>
+
+### Handling Dependencies During Installation
+
+By default, WinGet automatically installs package dependencies:
+
+```bash
+winget install --id Contoso.App
+```
+
+<Note>
+  Dependencies are recursively resolved and installed from the same source as the parent package.
+</Note>
+
+### Skipping Dependencies
+
+Skip dependency installation when needed:
+
+```bash
+winget install --id Contoso.App --skip-dependencies
+```
+
+Make this the default in `settings.json`:
+
+```json
+{
+  "installBehavior": {
+    "skipDependencies": true
+  }
+}
+```
+
+### Dependency Source Control
+
+Specify a different source for dependencies:
+
+```bash
+winget install --id Contoso.App --dependency-source winget
+```
+
+### Viewing Package Dependencies
+
+Check what dependencies a package requires:
+
+```bash
+winget show --id Contoso.App
+```
+
+Look for the "Dependencies" section in the output.
+
+## Uninstalling Packages
+
+### Basic Uninstall
+
+Remove a package by its identifier:
+
+```bash
+winget uninstall --id Microsoft.PowerToys
+```
+
+Uninstall using exact name matching:
+
+```bash
+winget uninstall "PowerToys" -e
+```
+
+### Uninstall Options
+
+<Accordion title="Portable Package Cleanup">
+  For portable packages, control file removal:
+  
+  ```bash
+  # Remove only the executable
+  winget uninstall --id Contoso.PortableApp
+  
+  # Remove all files and directories (purge)
+  winget uninstall --id Contoso.PortableApp --purge
+  ```
+  
+  Configure default behavior in settings:
+  
+  ```json
+  {
+    "uninstallBehavior": {
+      "purgePortablePackage": true
+    }
+  }
+  ```
+</Accordion>
+
+<Accordion title="Silent Uninstall">
+  ```bash
+  winget uninstall --id Contoso.App -h
+  ```
+</Accordion>
+
+## Batch Operations
+
+### Export Installed Packages
+
+Create a JSON file of all installed packages:
+
+```bash
+winget export -o packages.json
+```
+
+Export with specific versions:
+
+```bash
+winget export -o packages.json --include-versions
+```
+
+Export from a specific source only:
+
+```bash
+winget export -o packages.json --source winget
+```
+
+### Import Package Lists
+
+Install packages from an exported JSON file:
+
+```bash
+winget import -i packages.json
+```
+
+<Steps>
+  <Step title="Prepare Import File">
+    Edit the JSON file to include only desired packages:
+    
+    ```json
+    {
+      "$schema": "https://aka.ms/winget-packages.schema.2.0.json",
+      "CreationDate": "2024-03-04T12:00:00.000-00:00",
+      "Sources": [
+        {
+          "SourceDetails": {
+            "Name": "winget",
+            "Identifier": "Microsoft.Winget.Source_8wekyb3d8bbwe",
+            "Argument": "https://cdn.winget.microsoft.com/cache",
+            "Type": "Microsoft.PreIndexed.Package"
+          },
+          "Packages": [
+            {
+              "PackageIdentifier": "Microsoft.PowerToys",
+              "Version": "0.75.0"
+            },
+            {
+              "PackageIdentifier": "Microsoft.VisualStudioCode"
+            }
+          ]
+        }
+      ]
+    }
+    ```
+  </Step>
+  
+  <Step title="Run Import with Options">
+    ```bash
+    # Install latest versions, ignore versions in file
+    winget import -i packages.json --ignore-versions
+    
+    # Skip packages that are unavailable
+    winget import -i packages.json --ignore-unavailable
+    
+    # Don't upgrade existing packages
+    winget import -i packages.json --no-upgrade
+    ```
+  </Step>
+  
+  <Step title="Accept Agreements">
+    Auto-accept all license agreements:
+    
+    ```bash
+    winget import -i packages.json \
+      --accept-package-agreements \
+      --accept-source-agreements
+    ```
+  </Step>
+</Steps>
+
+### Common Batch Scenarios
+
+<CodeGroup>
+```bash Development Environment Setup
+# Export from reference machine
+winget export -o dev-environment.json --include-versions
+
+# Import on new machine
+winget import -i dev-environment.json --accept-package-agreements
+```
+
+```bash Team Standardization
+# Share curated package list
+winget import -i team-apps.json \
+  --ignore-versions \
+  --ignore-unavailable
+```
+
+```bash System Migration
+# Full system backup
+winget export -o backup-$(date +%Y%m%d).json --include-versions
+
+# Restore on new system
+winget import -i backup-20260304.json
+```
+</CodeGroup>
+
+## Portable Applications
+
+### Understanding Portable Packages
+
+Portable packages are standalone executables without traditional installers. WinGet manages them by:
+
+- Copying the executable to a managed directory
+- Creating symlinks in PATH for command-line access
+- Registering in Windows Apps & Features
+
+### Installing Portable Apps
+
+```bash
+winget install --id Contoso.PortableApp
+```
+
+Customize the executable name:
+
+```bash
+winget install --id Contoso.PortableApp --rename myapp
+```
+
+### Default Locations
+
+<CodeGroup>
+```text User Scope (Default)
+%LOCALAPPDATA%\Microsoft\WinGet\Packages\<PackageId>\
+
+Symlinks:
+%LOCALAPPDATA%\Microsoft\WinGet\Links\
+```
+
+```text Machine Scope
+Program Files\WinGet\Packages\<PackageId>\
+
+Symlinks:
+Program Files\WinGet\Links\
+```
+</CodeGroup>
+
+### Customizing Portable Package Locations
+
+Set custom root directories in `settings.json`:
+
+```json
+{
+  "installBehavior": {
+    "portablePackageUserRoot": "C:/Users/YourName/Packages",
+    "portablePackageMachineRoot": "C:/Program Files/Packages/Portable"
+  }
+}
+```
+
+<Note>
+  Paths must be absolute. The package identifier is automatically appended as a subdirectory.
+</Note>
+
+## Package Pinning
+
+### Preventing Unwanted Upgrades
+
+Pin a package to its current version:
+
+```bash
+winget pin add --id Microsoft.PowerToys
+```
+
+Pin to a specific version:
+
+```bash
+winget pin add --id Microsoft.PowerToys --version 0.70.0
+```
+
+### Pin Types
+
+<Accordion title="Blocking Pin">
+  Completely prevents upgrades:
+  
+  ```bash
+  winget pin add --id Contoso.App --blocking
+  ```
+  
+  Even `winget upgrade --all` will skip this package.
+</Accordion>
+
+<Accordion title="Non-Blocking Pin">
+  Allows manual override:
+  
+  ```bash
+  winget pin add --id Contoso.App
+  ```
+  
+  Can be upgraded with `--include-pinned` flag:
+  
+  ```bash
+  winget upgrade --all --include-pinned
+  ```
+</Accordion>
+
+### Managing Pins
+
+List all pinned packages:
+
+```bash
+winget pin list
+```
+
+Remove a pin:
+
+```bash
+winget pin remove --id Microsoft.PowerToys
+```
+
+Reset all pins:
+
+```bash
+winget pin reset --all
+```
+
+## Advanced Workflows
+
+### Local Manifest Installation
+
+Install from a local YAML manifest file:
+
+```bash
+winget install --manifest ./path/to/manifest.yaml
+```
+
+<Warning>
+  Local manifest installation must be enabled via Group Policy or settings. See [Group Policy Guide](/guides/group-policy) for details.
+</Warning>
+
+### Override Installer Behavior
+
+Pass custom arguments to the installer:
+
+```bash
+winget install --id Contoso.App --override "/SILENT /DIR=C:\Custom"
+```
+
+Add arguments to defaults (don't replace):
+
+```bash
+winget install --id Contoso.App --custom "/LOG=C:\install.log"
+```
+
+### Architecture Selection
+
+Force a specific architecture:
+
+```bash
+# Install ARM64 version on compatible systems
+winget install --id Contoso.App --architecture arm64
+
+# Force x86 on x64 system
+winget install --id Contoso.App --architecture x86
+```
+
+### Locale Preferences
+
+Install specific language version:
+
+```bash
+winget install --id Contoso.App --locale fr-FR
+```
+
+Set default locale preferences in settings:
+
+```json
+{
+  "installBehavior": {
+    "preferences": {
+      "locale": ["en-US", "fr-FR"]
+    }
+  }
+}
+```
+
+## Troubleshooting
+
+### Hash Validation Failures
+
+If installer hash doesn't match:
+
+```bash
+# Force installation (use with caution)
+winget install --id Contoso.App --force
+
+# Or ignore security hash check
+winget install --id Contoso.App --ignore-security-hash
+```
+
+<Warning>
+  Bypassing hash validation reduces security. Only use for trusted sources.
+</Warning>
+
+### Archive Malware Scan Issues
+
+For local archive installations:
+
+```bash
+winget install --manifest ./package.yaml \
+  --ignore-local-archive-malware-scan
+```
+
+### Installation Logs
+
+View detailed logs for troubleshooting:
+
+```bash
+# Enable verbose logging
+winget install --id Contoso.App --verbose-logs
+
+# Open log directory
+winget install --id Contoso.App --logs
+```
+
+Logs are stored in: `%TEMP%\AICLI\*.log`
+
+### Resume Failed Installations
+
+Enable resume experimental feature in settings:
+
+```json
+{
+  "experimentalFeatures": {
+    "resume": true
+  },
+  "installBehavior": {
+    "maxResumes": 3
+  }
+}
+```
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Use Exact Matching" icon="bullseye">
+    Always use `--id` with `-e` flag to avoid ambiguity:
+    
+    ```bash
+    winget install --id Git.Git -e
+    ```
+  </Card>
+  
+  <Card title="Accept Agreements Explicitly" icon="check">
+    Use flags instead of interactive prompts for automation:
+    
+    ```bash
+    winget install --id Contoso.App \
+      --accept-package-agreements \
+      --accept-source-agreements
+    ```
+  </Card>
+  
+  <Card title="Version Control Your Environment" icon="code-branch">
+    Regularly export your package list:
+    
+    ```bash
+    winget export -o backup.json --include-versions
+    ```
+  </Card>
+  
+  <Card title="Test Before Production" icon="flask">
+    Test package installations in non-production environments first, especially with `--all` upgrades.
+  </Card>
+</CardGroup>
+
+## Related Resources
+
+<CardGroup cols={3}>
+  <Card title="Configuration Files" href="/guides/configuration-files" icon="gear">
+    Customize WinGet behavior with settings.json
+  </Card>
+  
+  <Card title="Private Sources" href="/guides/private-sources" icon="building">
+    Set up enterprise package repositories
+  </Card>
+  
+  <Card title="Group Policy" href="/guides/group-policy" icon="shield">
+    Manage WinGet in enterprise environments
+  </Card>
+</CardGroup>

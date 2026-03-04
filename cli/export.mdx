@@ -1,0 +1,188 @@
+---
+title: winget export
+description: Exports installed packages to a JSON file
+---
+
+The `export` command creates a JSON file containing a list of installed packages, which can later be imported on another system.
+
+## Syntax
+
+```bash
+winget export <output-file> [options]
+```
+
+## Required Arguments
+
+<ParamField path="output-file" type="path" required>
+  Path where JSON export file will be created
+</ParamField>
+
+## Options
+
+<ParamField path="--output" type="path">
+  Output file path (alternative to positional argument)
+</ParamField>
+
+<ParamField path="-s, --source" type="string">
+  Export only packages from specified source
+</ParamField>
+
+<ParamField path="--include-versions" type="flag">
+  Include version information in export
+</ParamField>
+
+<ParamField path="--accept-source-agreements" type="flag">
+  Accept all source agreements without prompting
+</ParamField>
+
+## Examples
+
+Export all packages:
+```bash
+winget export packages.json
+```
+
+Export with versions:
+```bash
+winget export packages.json --include-versions
+```
+
+Export from specific source:
+```bash
+winget export winget-packages.json --source winget
+```
+
+Export accepting agreements:
+```bash
+winget export packages.json --accept-source-agreements
+```
+
+## Export File Format
+
+### Without Versions
+
+```json
+{
+  "$schema": "https://aka.ms/winget-packages.schema.2.0.json",
+  "WinGetVersion": "1.6.3482",
+  "CreationDate": "2024-03-04T10:30:00.000-08:00",
+  "Sources": [
+    {
+      "SourceDetails": {
+        "Name": "winget",
+        "Type": "Microsoft.PreIndexed.Package",
+        "Argument": "https://cdn.winget.microsoft.com/cache"
+      },
+      "Packages": [
+        {
+          "PackageIdentifier": "Microsoft.PowerToys"
+        },
+        {
+          "PackageIdentifier": "Microsoft.VisualStudioCode"
+        }
+      ]
+    }
+  ]
+}
+```
+
+### With Versions
+
+```json
+{
+  "$schema": "https://aka.ms/winget-packages.schema.2.0.json",
+  "WinGetVersion": "1.6.3482",
+  "CreationDate": "2024-03-04T10:30:00.000-08:00",
+  "Sources": [
+    {
+      "SourceDetails": {
+        "Name": "winget",
+        "Type": "Microsoft.PreIndexed.Package",
+        "Argument": "https://cdn.winget.microsoft.com/cache"
+      },
+      "Packages": [
+        {
+          "PackageIdentifier": "Microsoft.PowerToys",
+          "Version": "0.71.0"
+        },
+        {
+          "PackageIdentifier": "Microsoft.VisualStudioCode",
+          "Version": "1.80.0"
+        }
+      ]
+    }
+  ]
+}
+```
+
+## Use Cases
+
+### System Migration
+
+Export from old system:
+```bash
+winget export old-system.json --include-versions
+```
+
+Import on new system:
+```bash
+winget import old-system.json
+```
+
+### Backup
+
+Create periodic backups:
+```bash
+winget export "backup-%date%.json" --include-versions
+```
+
+### Team Standardization
+
+Export standard toolset:
+```bash
+winget export team-tools.json
+```
+
+### Development Environment
+
+Export dev tools:
+```bash
+winget export dev-environment.json --include-versions
+```
+
+## Version Behavior
+
+### Without --include-versions
+
+Import installs latest available versions:
+
+```json
+{
+  "PackageIdentifier": "Microsoft.PowerToys"
+}
+```
+
+### With --include-versions
+
+Import installs specific versions:
+
+```json
+{
+  "PackageIdentifier": "Microsoft.PowerToys",
+  "Version": "0.71.0"
+}
+```
+
+## Exit Codes
+
+- `0` - Success
+- `0x8A150026` - Export file write failed
+- `0x8A150027` - No packages to export
+
+<Note>
+Exported files use JSON format compatible with `winget import` command.
+</Note>
+
+<Note>
+Only packages installed via WinGet or tracked by WinGet sources are exported.
+</Note>

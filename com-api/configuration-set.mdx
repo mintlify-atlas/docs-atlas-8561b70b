@@ -1,0 +1,692 @@
+---
+title: 'ConfigurationSet'
+description: 'Manage declarative configuration sets and their lifecycle'
+---
+
+## Overview
+
+`ConfigurationSet` represents a collection of configuration units that define a desired system state. Configuration sets are typically authored in YAML format and can be loaded, applied, tested, and serialized.
+
+## Class Definition
+
+```csharp
+runtimeclass ConfigurationSet
+{
+    ConfigurationSet();
+    
+    // Identification
+    String Name;
+    String Origin;
+    String Path;
+    Guid InstanceIdentifier { get; };
+    
+    // State
+    ConfigurationSetState State { get; };
+    DateTime FirstApply { get; };
+    DateTime ApplyBegun { get; };
+    DateTime ApplyEnded { get; };
+    
+    // Content
+    IVector<ConfigurationUnit> Units;
+    
+    // Schema
+    String SchemaVersion;
+    Uri SchemaUri;
+    
+    // Metadata
+    ValueSet Metadata;
+    IVector<ConfigurationParameter> Parameters;
+    ValueSet Variables;
+    
+    // Environment
+    ConfigurationEnvironment Environment { get; };
+    IVector<ConfigurationEnvironment> GetUnitEnvironments();
+    
+    // Events
+    event TypedEventHandler<ConfigurationSet, ConfigurationSetChangeData> ConfigurationSetChange;
+    
+    // Operations
+    void Serialize(IOutputStream stream);
+    void Remove();
+}
+```
+
+## Properties
+
+### Name
+
+<ParamField path="Name" type="String">
+  Name of the configuration set (often the filename).
+</ParamField>
+
+<CodeGroup>
+```csharp C#
+var configSet = new ConfigurationSet()
+{
+    Name = "DevEnvironmentSetup",
+    Origin = "https://github.com/contoso/configs"
+};
+```
+
+```cpp C++
+ConfigurationSet configSet;
+configSet.Name(L"DevEnvironmentSetup");
+configSet.Origin(L"https://github.com/contoso/configs");
+```
+</CodeGroup>
+
+### Origin
+
+<ParamField path="Origin" type="String">
+  Source location (e.g., Git repository URL).
+</ParamField>
+
+### Path
+
+<ParamField path="Path" type="String">
+  Local filesystem path where the configuration file is located.
+</ParamField>
+
+<Note>
+  For historical configuration sets, the file may no longer exist or may have been modified.
+</Note>
+
+### InstanceIdentifier
+
+<ParamField path="InstanceIdentifier" type="Guid">
+  Unique identifier for this configuration set instance on the system.
+</ParamField>
+
+<Note>
+  The InstanceIdentifier may change when reapplying a configuration set from history if parts of the set have changed.
+</Note>
+
+### State
+
+<ParamField path="State" type="ConfigurationSetState" readonly>
+  Current state of the configuration set.
+</ParamField>
+
+**ConfigurationSetState values:**
+- `Unknown` - State is unknown (not applied)
+- `Pending` - Recorded in history but not yet applied
+- `InProgress` - Currently being applied
+- `Completed` - Application completed
+
+<CodeGroup>
+```csharp C#
+var configSet = openResult.Set;
+
+switch (configSet.State)
+{
+    case ConfigurationSetState.Unknown:
+        Console.WriteLine("Configuration not yet applied");
+        break;
+        
+    case ConfigurationSetState.InProgress:
+        Console.WriteLine("Configuration is being applied");
+        break;
+        
+    case ConfigurationSetState.Completed:
+        Console.WriteLine("Configuration completed");
+        Console.WriteLine($"Applied: {configSet.ApplyEnded}");
+        break;
+}
+```
+
+```cpp C++
+auto configSet = openResult.Set();
+
+switch (configSet.State())
+{
+    case ConfigurationSetState::Unknown:
+        std::wcout << L"Not yet applied" << std::endl;
+        break;
+        
+    case ConfigurationSetState::InProgress:
+        std::wcout << L"Being applied" << std::endl;
+        break;
+        
+    case ConfigurationSetState::Completed:
+        std::wcout << L"Completed" << std::endl;
+        break;
+}
+```
+</CodeGroup>
+
+### Units
+
+<ParamField path="Units" type="IVector<ConfigurationUnit>">
+  Collection of configuration units in this set.
+</ParamField>
+
+See [ConfigurationUnit](/com-api/configuration-unit) for details.
+
+<CodeGroup>
+```csharp C#
+var configSet = openResult.Set;
+
+Console.WriteLine($"Configuration units: {configSet.Units.Count}");
+
+foreach (var unit in configSet.Units)
+{
+    Console.WriteLine($"- {unit.Type}");
+    Console.WriteLine($"  Identifier: {unit.Identifier}");
+    Console.WriteLine($"  Intent: {unit.Intent}");
+    Console.WriteLine($"  State: {unit.State}");
+    
+    if (unit.Dependencies.Count > 0)
+    {
+        Console.WriteLine($"  Dependencies: {string.Join(", ", unit.Dependencies)}");
+    }
+}
+```
+
+```cpp C++
+auto configSet = openResult.Set();
+
+std::wcout << L"Configuration units: " << configSet.Units().Size() << std::endl;
+
+for (auto const& unit : configSet.Units())
+{
+    std::wcout << L"- " << unit.Type().c_str() << std::endl;
+    std::wcout << L"  Identifier: " << unit.Identifier().c_str() << std::endl;
+    std::wcout << L"  Intent: " << static_cast<int>(unit.Intent()) << std::endl;
+}
+```
+</CodeGroup>
+
+### SchemaVersion and SchemaUri
+
+<ParamField path="SchemaVersion" type="String">
+  Schema version string (e.g., "0.2").
+</ParamField>
+
+<ParamField path="SchemaUri" type="Uri">
+  URI of the configuration schema.
+</ParamField>
+
+<Note>
+  Setting `SchemaVersion` automatically updates `SchemaUri` and vice versa.
+</Note>
+
+### Metadata
+
+<ParamField path="Metadata" type="ValueSet">
+  Additional metadata properties for the configuration set.
+</ParamField>
+
+<CodeGroup>
+```csharp C#
+var configSet = new ConfigurationSet();
+
+// Add custom metadata
+configSet.Metadata["Author"] = "DevOps Team";
+configSet.Metadata["Version"] = "1.0.0";
+configSet.Metadata["Environment"] = "Development";
+
+// Read metadata
+if (configSet.Metadata.ContainsKey("Author"))
+{
+    var author = configSet.Metadata["Author"] as string;
+    Console.WriteLine($"Author: {author}");
+}
+```
+
+```cpp C++
+ConfigurationSet configSet;
+
+configSet.Metadata().Insert(L"Author", box_value(L"DevOps Team"));
+configSet.Metadata().Insert(L"Version", box_value(L"1.0.0"));
+
+if (configSet.Metadata().HasKey(L"Author"))
+{
+    auto author = unbox_value<hstring>(configSet.Metadata().Lookup(L"Author"));
+    std::wcout << L"Author: " << author.c_str() << std::endl;
+}
+```
+</CodeGroup>
+
+### Parameters
+
+<ParamField path="Parameters" type="IVector<ConfigurationParameter>">
+  Parameters that can be provided to customize configuration application.
+</ParamField>
+
+<CodeGroup>
+```csharp C#
+var configSet = openResult.Set;
+
+// List parameters
+foreach (var param in configSet.Parameters)
+{
+    Console.WriteLine($"Parameter: {param.Name}");
+    Console.WriteLine($"  Description: {param.Description}");
+    Console.WriteLine($"  Type: {param.Type}");
+    Console.WriteLine($"  Required: {param.IsRequired}");
+    Console.WriteLine($"  Secure: {param.IsSecure}");
+    
+    if (param.DefaultValue != null)
+    {
+        Console.WriteLine($"  Default: {param.DefaultValue}");
+    }
+}
+
+// Set parameter values
+foreach (var param in configSet.Parameters)
+{
+    if (param.Name == "InstallPath")
+    {
+        param.ProvidedValue = @"C:\MyApp";
+    }
+    else if (param.Name == "EnableFeatures")
+    {
+        param.ProvidedValue = true;
+    }
+}
+```
+
+```cpp C++
+auto configSet = openResult.Set();
+
+for (auto const& param : configSet.Parameters())
+{
+    std::wcout << L"Parameter: " << param.Name().c_str() << std::endl;
+    std::wcout << L"  Description: " << param.Description().c_str() << std::endl;
+    std::wcout << L"  Type: " << static_cast<int>(param.Type()) << std::endl;
+    
+    if (param.DefaultValue())
+    {
+        // Handle default value
+    }
+}
+```
+</CodeGroup>
+
+### Variables
+
+<ParamField path="Variables" type="ValueSet">
+  Variables used within the configuration set.
+</ParamField>
+
+<CodeGroup>
+```csharp C#
+var configSet = openResult.Set;
+
+// Access variables
+if (configSet.Variables.ContainsKey("AppPath"))
+{
+    var appPath = configSet.Variables["AppPath"] as string;
+    Console.WriteLine($"App Path: {appPath}");
+}
+
+// Set variables programmatically
+configSet.Variables["CustomVariable"] = "CustomValue";
+```
+
+```cpp C++
+auto configSet = openResult.Set();
+
+if (configSet.Variables().HasKey(L"AppPath"))
+{
+    auto appPath = unbox_value<hstring>(configSet.Variables().Lookup(L"AppPath"));
+    std::wcout << L"App Path: " << appPath.c_str() << std::endl;
+}
+```
+</CodeGroup>
+
+## Methods
+
+### Serialize()
+
+Writes the configuration set to a stream in YAML format.
+
+<ParamField path="stream" type="IOutputStream" required>
+  Output stream to write the configuration.
+</ParamField>
+
+<CodeGroup>
+```csharp C#
+using Windows.Storage;
+using Windows.Storage.Streams;
+
+// Save configuration to file
+var file = await ApplicationData.Current.LocalFolder.CreateFileAsync(
+    "config.yml",
+    CreationCollisionOption.ReplaceExisting
+);
+
+using (var stream = await file.OpenAsync(FileAccessMode.ReadWrite))
+{
+    configSet.Serialize(stream.GetOutputStreamAt(0));
+    await stream.FlushAsync();
+}
+
+Console.WriteLine($"Configuration saved to: {file.Path}");
+```
+
+```cpp C++
+using namespace Windows::Storage;
+using namespace Windows::Storage::Streams;
+
+auto file = co_await ApplicationData::Current().LocalFolder().CreateFileAsync(
+    L"config.yml",
+    CreationCollisionOption::ReplaceExisting
+);
+
+auto stream = co_await file.OpenAsync(FileAccessMode::ReadWrite);
+configSet.Serialize(stream.GetOutputStreamAt(0));
+co_await stream.FlushAsync();
+```
+</CodeGroup>
+
+### Remove()
+
+Removes the configuration set from the recorded history.
+
+<CodeGroup>
+```csharp C#
+// Get configuration from history
+var processor = new ConfigurationProcessor(factory);
+var history = await processor.GetConfigurationHistoryAsync();
+
+foreach (var historicSet in history)
+{
+    if (historicSet.Name == "ObsoleteConfig")
+    {
+        Console.WriteLine($"Removing: {historicSet.Name}");
+        historicSet.Remove();
+    }
+}
+```
+
+```cpp C++
+ConfigurationProcessor processor{ factory };
+auto history = co_await processor.GetConfigurationHistoryAsync();
+
+for (auto const& historicSet : history)
+{
+    if (historicSet.Name() == L"ObsoleteConfig")
+    {
+        historicSet.Remove();
+    }
+}
+```
+</CodeGroup>
+
+<Note>
+  This only removes the set from history tracking. It does not undo the configuration that was applied.
+</Note>
+
+### GetUnitEnvironments()
+
+Gets the union of all environments defined by active units in the set.
+
+<ResponseField name="Returns" type="IVector<ConfigurationEnvironment>">
+  Collection of unique environments required by the configuration units.
+</ResponseField>
+
+<CodeGroup>
+```csharp C#
+var environments = configSet.GetUnitEnvironments();
+
+Console.WriteLine($"Required environments: {environments.Count}");
+
+foreach (var env in environments)
+{
+    Console.WriteLine($"- Security Context: {env.Context}");
+    Console.WriteLine($"  Processor: {env.ProcessorIdentifier}");
+    
+    foreach (var prop in env.ProcessorProperties)
+    {
+        Console.WriteLine($"  {prop.Key}: {prop.Value}");
+    }
+}
+```
+
+```cpp C++
+auto environments = configSet.GetUnitEnvironments();
+
+for (auto const& env : environments)
+{
+    std::wcout << L"Security Context: " 
+              << static_cast<int>(env.Context()) << std::endl;
+    std::wcout << L"Processor: " 
+              << env.ProcessorIdentifier().c_str() << std::endl;
+}
+```
+</CodeGroup>
+
+## Events
+
+### ConfigurationSetChange
+
+Event fired when the state of the configuration set or any of its units changes.
+
+<CodeGroup>
+```csharp C#
+configSet.ConfigurationSetChange += (sender, data) =>
+{
+    Console.WriteLine($"Change Type: {data.Change}");
+    Console.WriteLine($"Set State: {data.SetState}");
+    
+    if (data.Change == ConfigurationSetChangeEventType.UnitStateChanged)
+    {
+        Console.WriteLine($"Unit: {data.Unit.Type}");
+        Console.WriteLine($"Unit State: {data.UnitState}");
+        
+        if (data.UnitState == ConfigurationUnitState.Completed)
+        {
+            if (data.ResultInformation.ResultCode != 0)
+            {
+                Console.WriteLine($"Failed: {data.ResultInformation.Description}");
+            }
+            else
+            {
+                Console.WriteLine("Succeeded");
+            }
+        }
+    }
+};
+```
+
+```cpp C++
+configSet.ConfigurationSetChange(
+    [](ConfigurationSet const& sender, ConfigurationSetChangeData const& data)
+{
+    std::wcout << L"Change Type: " 
+              << static_cast<int>(data.Change()) << std::endl;
+    
+    if (data.Change() == ConfigurationSetChangeEventType::UnitStateChanged)
+    {
+        std::wcout << L"Unit: " << data.Unit().Type().c_str() << std::endl;
+        std::wcout << L"Unit State: " 
+                  << static_cast<int>(data.UnitState()) << std::endl;
+    }
+});
+```
+</CodeGroup>
+
+See [Events & Progress](/com-api/events-progress) for more details.
+
+## Creating Configuration Sets
+
+### Programmatically
+
+<CodeGroup>
+```csharp C#
+var configSet = new ConfigurationSet()
+{
+    Name = "MyConfiguration",
+    Origin = "local",
+    SchemaVersion = "0.2"
+};
+
+// Add a configuration unit
+var unit = new ConfigurationUnit()
+{
+    Type = "Microsoft.WinGet.DSC/WinGetPackage",
+    Identifier = "installVSCode",
+    Intent = ConfigurationUnitIntent.Apply
+};
+
+unit.Settings["Id"] = "Microsoft.VisualStudioCode";
+unit.Settings["Source"] = "winget";
+
+configSet.Units.Add(unit);
+
+// Add another unit with dependency
+var unit2 = new ConfigurationUnit()
+{
+    Type = "PSDscResources/Registry",
+    Identifier = "setRegistry",
+    Intent = ConfigurationUnitIntent.Apply
+};
+
+unit2.Dependencies.Add("installVSCode");
+unit2.Settings["Key"] = @"HKCU\Software\MyApp";
+unit2.Settings["ValueName"] = "InstallPath";
+unit2.Settings["ValueData"] = @"C:\Program Files\VSCode";
+
+configSet.Units.Add(unit2);
+
+Console.WriteLine($"Created configuration with {configSet.Units.Count} units");
+```
+
+```cpp C++
+ConfigurationSet configSet;
+configSet.Name(L"MyConfiguration");
+configSet.Origin(L"local");
+configSet.SchemaVersion(L"0.2");
+
+ConfigurationUnit unit;
+unit.Type(L"Microsoft.WinGet.DSC/WinGetPackage");
+unit.Identifier(L"installVSCode");
+unit.Intent(ConfigurationUnitIntent::Apply);
+
+unit.Settings().Insert(L"Id", box_value(L"Microsoft.VisualStudioCode"));
+unit.Settings().Insert(L"Source", box_value(L"winget"));
+
+configSet.Units().Append(unit);
+
+ConfigurationUnit unit2;
+unit2.Type(L"PSDscResources/Registry");
+unit2.Identifier(L"setRegistry");
+unit2.Intent(ConfigurationUnitIntent::Apply);
+unit2.Dependencies().Append(L"installVSCode");
+
+configSet.Units().Append(unit2);
+```
+</CodeGroup>
+
+### From YAML File
+
+<CodeGroup>
+```csharp C#
+using Windows.Storage;
+using Microsoft.Management.Configuration;
+
+// Create processor
+var factory = await ConfigurationStaticFunctions
+    .CreateConfigurationSetProcessorFactoryAsync("pwsh");
+var processor = new ConfigurationProcessor(factory);
+
+// Open file
+var file = await StorageFile.GetFileFromPathAsync(
+    @"C:\Configs\setup.yml"
+);
+
+using (var stream = await file.OpenReadAsync())
+{
+    var openResult = await processor.OpenConfigurationSetAsync(stream);
+    
+    if (openResult.ResultCode == 0)
+    {
+        var configSet = openResult.Set;
+        Console.WriteLine($"Loaded: {configSet.Name}");
+        Console.WriteLine($"Units: {configSet.Units.Count}");
+    }
+    else
+    {
+        Console.WriteLine($"Failed to open: 0x{openResult.ResultCode:X}");
+        Console.WriteLine($"Field: {openResult.Field}");
+        Console.WriteLine($"Line: {openResult.Line}, Column: {openResult.Column}");
+    }
+}
+```
+
+```cpp C++
+using namespace Windows::Storage;
+using namespace Microsoft::Management::Configuration;
+
+auto factory = co_await ConfigurationStaticFunctions::
+    CreateConfigurationSetProcessorFactoryAsync(L"pwsh");
+ConfigurationProcessor processor{ factory };
+
+auto file = co_await StorageFile::GetFileFromPathAsync(
+    LR"(C:\Configs\setup.yml)"
+);
+
+auto stream = co_await file.OpenReadAsync();
+auto openResult = co_await processor.OpenConfigurationSetAsync(stream);
+
+if (openResult.ResultCode() == 0)
+{
+    auto configSet = openResult.Set();
+    std::wcout << L"Loaded: " << configSet.Name().c_str() << std::endl;
+}
+```
+</CodeGroup>
+
+## Example YAML Configuration
+
+```yaml
+# yaml-language-server: $schema=https://aka.ms/configuration-dsc-schema/0.2
+properties:
+  configurationVersion: 0.2.0
+  metadata:
+    author: DevOps Team
+    version: 1.0.0
+  parameters:
+    - name: InstallPath
+      type: string
+      description: Installation directory
+      defaultValue: "C:\\Apps"
+  resources:
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: installGit
+      directives:
+        description: Install Git
+      settings:
+        Id: Git.Git
+        Source: winget
+        
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: installVSCode
+      dependsOn:
+        - installGit
+      directives:
+        description: Install VS Code
+      settings:
+        Id: Microsoft.VisualStudioCode
+        Source: winget
+        
+    - resource: PSDscResources/Registry
+      id: configureRegistry
+      dependsOn:
+        - installVSCode
+      directives:
+        description: Configure registry settings
+      settings:
+        Key: HKCU\\Software\\MyApp
+        ValueName: InstallPath
+        ValueData: ${InstallPath}
+        Ensure: Present
+```
+
+## Related Types
+
+- [ConfigurationUnit](/com-api/configuration-unit) - Individual configuration units
+- [ConfigurationProcessor](/com-api/configuration-processor) - Apply and test configuration sets
+- [Events & Progress](/com-api/events-progress) - Track configuration progress
+- [Error Handling](/com-api/error-handling) - Handle configuration errors

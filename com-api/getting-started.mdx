@@ -1,0 +1,555 @@
+---
+title: 'Getting Started with COM API'
+description: 'Set up your development environment to use Windows Package Manager COM APIs'
+---
+
+## Prerequisites
+
+- **Windows 10/11** - Windows Package Manager requires Windows 10 1809 or later
+- **WinGet Installed** - Install from Microsoft Store or GitHub releases
+- **Development Tools**:
+  - Visual Studio 2019/2022 (for C++/C#)
+  - .NET 6.0 SDK or later (for C#)
+  - Windows SDK 10.0.22621.0 or later
+
+## Installation
+
+### For C# Development
+
+<Steps>
+  <Step title="Create a new project">
+    Create a .NET Console Application or Windows App SDK project:
+    ```bash
+    dotnet new console -n WinGetComExample
+    cd WinGetComExample
+    ```
+  </Step>
+  
+  <Step title="Add Windows SDK reference">
+    Edit your `.csproj` file to add the Windows SDK:
+    ```xml
+    <Project Sdk="Microsoft.NET.Sdk">
+      <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net8.0-windows10.0.22621.0</TargetFramework>
+        <Platforms>x64;ARM64</Platforms>
+        <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+        <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+      </PropertyGroup>
+    </Project>
+    ```
+  </Step>
+  
+  <Step title="Add using directives">
+    Add the necessary namespaces:
+    ```csharp
+    using Microsoft.Management.Deployment;
+    using Windows.Foundation;
+    using Windows.Foundation.Collections;
+    ```
+  </Step>
+</Steps>
+
+### For C++ Development
+
+<Steps>
+  <Step title="Create C++/WinRT project">
+    Create a new Windows Console Application with C++/WinRT support in Visual Studio.
+  </Step>
+  
+  <Step title="Add includes">
+    Include the COM API headers:
+    ```cpp
+    #include <winrt/Microsoft.Management.Deployment.h>
+    #include <winrt/Microsoft.Management.Configuration.h>
+    #include <winrt/Windows.Foundation.h>
+    #include <winrt/Windows.Foundation.Collections.h>
+    ```
+  </Step>
+  
+  <Step title="Add namespace aliases">
+    ```cpp
+    namespace winrt {
+        using namespace Microsoft::Management::Deployment;
+        using namespace Microsoft::Management::Configuration;
+        using namespace Windows::Foundation;
+        using namespace Windows::Foundation::Collections;
+    }
+    ```
+  </Step>
+</Steps>
+
+## Basic Examples
+
+### Example 1: List Available Catalogs
+
+<CodeGroup>
+```csharp C#
+using Microsoft.Management.Deployment;
+
+class Program
+{
+    static void Main()
+    {
+        var manager = new PackageManager();
+        var catalogs = manager.GetPackageCatalogs();
+        
+        Console.WriteLine("Available Package Catalogs:");
+        foreach (var catalogRef in catalogs)
+        {
+            if (!catalogRef.IsComposite)
+            {
+                var info = catalogRef.Info;
+                Console.WriteLine($"- {info.Name} ({info.Type})");
+                Console.WriteLine($"  Origin: {info.Origin}");
+                Console.WriteLine($"  Trust Level: {info.TrustLevel}");
+            }
+        }
+    }
+}
+```
+
+```cpp C++
+#include <winrt/Microsoft.Management.Deployment.h>
+#include <iostream>
+
+using namespace winrt;
+using namespace Microsoft::Management::Deployment;
+
+int main()
+{
+    init_apartment();
+    
+    PackageManager manager;
+    auto catalogs = manager.GetPackageCatalogs();
+    
+    std::wcout << L"Available Package Catalogs:" << std::endl;
+    for (auto const& catalogRef : catalogs)
+    {
+        if (!catalogRef.IsComposite())
+        {
+            auto info = catalogRef.Info();
+            std::wcout << L"- " << info.Name().c_str() 
+                      << L" (" << info.Type().c_str() << L")" << std::endl;
+            std::wcout << L"  Origin: " << info.Origin() << std::endl;
+            std::wcout << L"  Trust Level: " 
+                      << static_cast<int>(info.TrustLevel()) << std::endl;
+        }
+    }
+    
+    return 0;
+}
+```
+</CodeGroup>
+
+### Example 2: Search for a Package
+
+<CodeGroup>
+```csharp C#
+using Microsoft.Management.Deployment;
+
+async Task SearchPackageAsync(string packageId)
+{
+    var manager = new PackageManager();
+    
+    // Get the winget catalog
+    var catalogRef = manager.GetPredefinedPackageCatalog(
+        PredefinedPackageCatalog.OpenWindowsCatalog
+    );
+    
+    // Connect to catalog
+    var connectResult = await catalogRef.ConnectAsync();
+    if (connectResult.Status != ConnectResultStatus.Ok)
+    {
+        Console.WriteLine($"Failed to connect: {connectResult.Status}");
+        return;
+    }
+    
+    // Create search filter
+    var options = new FindPackagesOptions();
+    var filter = new PackageMatchFilter()
+    {
+        Field = PackageMatchField.Id,
+        Value = packageId,
+        Option = PackageFieldMatchOption.ContainsCaseInsensitive
+    };
+    options.Selectors.Add(filter);
+    
+    // Search
+    var findResult = await connectResult.PackageCatalog.FindPackagesAsync(options);
+    
+    if (findResult.Status == FindPackagesResultStatus.Ok)
+    {
+        Console.WriteLine($"Found {findResult.Matches.Count} packages:");
+        foreach (var match in findResult.Matches)
+        {
+            var package = match.CatalogPackage;
+            Console.WriteLine($"- {package.Id}: {package.Name}");
+            Console.WriteLine($"  Version: {package.DefaultInstallVersion.Version}");
+        }
+    }
+}
+```
+
+```cpp C++
+#include <winrt/Microsoft.Management.Deployment.h>
+
+using namespace winrt;
+using namespace Microsoft::Management::Deployment;
+
+IAsyncAction SearchPackageAsync(hstring packageId)
+{
+    PackageManager manager;
+    
+    // Get the winget catalog
+    auto catalogRef = manager.GetPredefinedPackageCatalog(
+        PredefinedPackageCatalog::OpenWindowsCatalog
+    );
+    
+    // Connect to catalog
+    auto connectResult = co_await catalogRef.ConnectAsync();
+    if (connectResult.Status() != ConnectResultStatus::Ok)
+    {
+        std::wcout << L"Failed to connect" << std::endl;
+        co_return;
+    }
+    
+    // Create search filter
+    FindPackagesOptions options;
+    PackageMatchFilter filter;
+    filter.Field(PackageMatchField::Id);
+    filter.Value(packageId);
+    filter.Option(PackageFieldMatchOption::ContainsCaseInsensitive);
+    options.Selectors().Append(filter);
+    
+    // Search
+    auto findResult = co_await connectResult.PackageCatalog().FindPackagesAsync(options);
+    
+    if (findResult.Status() == FindPackagesResultStatus::Ok)
+    {
+        std::wcout << L"Found " << findResult.Matches().Size() 
+                  << L" packages:" << std::endl;
+        for (auto const& match : findResult.Matches())
+        {
+            auto package = match.CatalogPackage();
+            std::wcout << L"- " << package.Id().c_str() 
+                      << L": " << package.Name().c_str() << std::endl;
+        }
+    }
+}
+```
+</CodeGroup>
+
+### Example 3: Install a Package
+
+<CodeGroup>
+```csharp C#
+using Microsoft.Management.Deployment;
+
+async Task InstallPackageAsync(string packageId)
+{
+    var manager = new PackageManager();
+    
+    // Search for package (see Example 2)
+    var catalogRef = manager.GetPredefinedPackageCatalog(
+        PredefinedPackageCatalog.OpenWindowsCatalog
+    );
+    var connectResult = await catalogRef.ConnectAsync();
+    
+    var options = new FindPackagesOptions();
+    options.Selectors.Add(new PackageMatchFilter() 
+    {
+        Field = PackageMatchField.Id,
+        Value = packageId,
+        Option = PackageFieldMatchOption.Equals
+    });
+    
+    var findResult = await connectResult.PackageCatalog.FindPackagesAsync(options);
+    
+    if (findResult.Matches.Count == 0)
+    {
+        Console.WriteLine("Package not found");
+        return;
+    }
+    
+    var package = findResult.Matches[0].CatalogPackage;
+    
+    // Install the package
+    var installOptions = new InstallOptions()
+    {
+        PackageInstallMode = PackageInstallMode.Silent,
+        AcceptPackageAgreements = true
+    };
+    
+    var installOperation = manager.InstallPackageAsync(package, installOptions);
+    
+    // Track progress
+    installOperation.Progress = (operation, progress) =>
+    {
+        Console.WriteLine($"State: {progress.State}");
+        if (progress.DownloadProgress > 0)
+        {
+            Console.WriteLine($"Download: {progress.DownloadProgress * 100:F1}%");
+        }
+    };
+    
+    var installResult = await installOperation;
+    
+    if (installResult.Status == InstallResultStatus.Ok)
+    {
+        Console.WriteLine("Installation successful!");
+    }
+    else
+    {
+        Console.WriteLine($"Installation failed: {installResult.Status}");
+        Console.WriteLine($"Error: 0x{installResult.ExtendedErrorCode:X}");
+    }
+}
+```
+
+```cpp C++
+#include <winrt/Microsoft.Management.Deployment.h>
+
+using namespace winrt;
+using namespace Microsoft::Management::Deployment;
+
+IAsyncAction InstallPackageAsync(hstring packageId)
+{
+    PackageManager manager;
+    
+    // Get catalog and search
+    auto catalogRef = manager.GetPredefinedPackageCatalog(
+        PredefinedPackageCatalog::OpenWindowsCatalog
+    );
+    auto connectResult = co_await catalogRef.ConnectAsync();
+    
+    FindPackagesOptions options;
+    PackageMatchFilter filter;
+    filter.Field(PackageMatchField::Id);
+    filter.Value(packageId);
+    filter.Option(PackageFieldMatchOption::Equals);
+    options.Selectors().Append(filter);
+    
+    auto findResult = co_await connectResult.PackageCatalog().FindPackagesAsync(options);
+    
+    if (findResult.Matches().Size() == 0)
+    {
+        std::wcout << L"Package not found" << std::endl;
+        co_return;
+    }
+    
+    auto package = findResult.Matches().GetAt(0).CatalogPackage();
+    
+    // Install the package
+    InstallOptions installOptions;
+    installOptions.PackageInstallMode(PackageInstallMode::Silent);
+    installOptions.AcceptPackageAgreements(true);
+    
+    auto installOperation = manager.InstallPackageAsync(package, installOptions);
+    
+    // Track progress
+    installOperation.Progress([](auto const& operation, InstallProgress const& progress)
+    {
+        std::wcout << L"State: " << static_cast<int>(progress.State) << std::endl;
+        if (progress.DownloadProgress > 0)
+        {
+            std::wcout << L"Download: " << (progress.DownloadProgress * 100) 
+                      << L"%" << std::endl;
+        }
+    });
+    
+    auto installResult = co_await installOperation;
+    
+    if (installResult.Status() == InstallResultStatus::Ok)
+    {
+        std::wcout << L"Installation successful!" << std::endl;
+    }
+    else
+    {
+        std::wcout << L"Installation failed" << std::endl;
+    }
+}
+```
+</CodeGroup>
+
+## Configuration Example
+
+<CodeGroup>
+```csharp C#
+using Microsoft.Management.Configuration;
+using Windows.Storage;
+
+async Task ApplyConfigurationAsync(string configPath)
+{
+    // Create configuration processor factory
+    var factory = await ConfigurationStaticFunctions
+        .CreateConfigurationSetProcessorFactoryAsync("pwsh");
+    
+    var processor = new ConfigurationProcessor(factory);
+    
+    // Open configuration file
+    var file = await StorageFile.GetFileFromPathAsync(configPath);
+    var stream = await file.OpenReadAsync();
+    var openResult = await processor.OpenConfigurationSetAsync(stream);
+    
+    if (openResult.ResultCode != 0)
+    {
+        Console.WriteLine($"Failed to open: 0x{openResult.ResultCode:X}");
+        Console.WriteLine($"Field: {openResult.Field}, Line: {openResult.Line}");
+        return;
+    }
+    
+    var configSet = openResult.Set;
+    Console.WriteLine($"Configuration: {configSet.Name}");
+    Console.WriteLine($"Units: {configSet.Units.Count}");
+    
+    // Apply configuration
+    var applyOperation = processor.ApplySetAsync(
+        configSet, 
+        ApplyConfigurationSetFlags.None
+    );
+    
+    applyOperation.Progress = (operation, data) =>
+    {
+        if (data.Change == ConfigurationSetChangeEventType.UnitStateChanged)
+        {
+            Console.WriteLine($"Unit: {data.Unit.Type} - {data.UnitState}");
+        }
+    };
+    
+    var applyResult = await applyOperation;
+    Console.WriteLine($"Result: 0x{applyResult.ResultCode:X}");
+}
+```
+
+```cpp C++
+#include <winrt/Microsoft.Management.Configuration.h>
+#include <winrt/Windows.Storage.h>
+
+using namespace winrt;
+using namespace Microsoft::Management::Configuration;
+using namespace Windows::Storage;
+
+IAsyncAction ApplyConfigurationAsync(hstring configPath)
+{
+    // Create configuration processor factory
+    auto factory = co_await ConfigurationStaticFunctions::
+        CreateConfigurationSetProcessorFactoryAsync(L"pwsh");
+    
+    ConfigurationProcessor processor{ factory };
+    
+    // Open configuration file
+    auto file = co_await StorageFile::GetFileFromPathAsync(configPath);
+    auto stream = co_await file.OpenReadAsync();
+    auto openResult = co_await processor.OpenConfigurationSetAsync(stream);
+    
+    if (openResult.ResultCode() != 0)
+    {
+        std::wcout << L"Failed to open configuration" << std::endl;
+        co_return;
+    }
+    
+    auto configSet = openResult.Set();
+    std::wcout << L"Configuration: " << configSet.Name().c_str() << std::endl;
+    std::wcout << L"Units: " << configSet.Units().Size() << std::endl;
+    
+    // Apply configuration
+    auto applyOperation = processor.ApplySetAsync(
+        configSet, 
+        ApplyConfigurationSetFlags::None
+    );
+    
+    applyOperation.Progress([](auto const& op, ConfigurationSetChangeData const& data)
+    {
+        if (data.Change() == ConfigurationSetChangeEventType::UnitStateChanged)
+        {
+            std::wcout << L"Unit: " << data.Unit().Type().c_str() 
+                      << L" - " << static_cast<int>(data.UnitState()) << std::endl;
+        }
+    });
+    
+    auto applyResult = co_await applyOperation;
+    std::wcout << L"Result: 0x" << std::hex << applyResult.ResultCode() << std::endl;
+}
+```
+</CodeGroup>
+
+## Common Patterns
+
+### Error Handling
+
+Always check result status codes:
+
+```csharp
+if (result.Status != InstallResultStatus.Ok)
+{
+    Console.WriteLine($"Operation failed: {result.Status}");
+    Console.WriteLine($"HRESULT: 0x{result.ExtendedErrorCode:X8}");
+    
+    if (result.Status == InstallResultStatus.InstallError)
+    {
+        Console.WriteLine($"Installer Error Code: {result.InstallerErrorCode}");
+    }
+}
+```
+
+### Async/Await Pattern
+
+Most operations are asynchronous:
+
+```csharp
+// Use async version for UI applications
+var result = await manager.InstallPackageAsync(package, options);
+
+// Or synchronous for console apps (blocks thread)
+var result = manager.InstallPackageAsync(package, options).GetAwaiter().GetResult();
+```
+
+### Progress Tracking
+
+Monitor long-running operations:
+
+```csharp
+var operation = manager.InstallPackageAsync(package, options);
+operation.Progress = (op, progress) =>
+{
+    // Update UI or log progress
+    UpdateProgressBar(progress.DownloadProgress);
+};
+var result = await operation;
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="PackageManager API" icon="box" href="/com-api/package-manager">
+    Learn about package operations
+  </Card>
+  <Card title="Configuration API" icon="gear" href="/com-api/configuration-set">
+    Work with configuration sets
+  </Card>
+  <Card title="Error Handling" icon="triangle-exclamation" href="/com-api/error-handling">
+    Handle errors effectively
+  </Card>
+  <Card title="Events & Progress" icon="chart-line" href="/com-api/events-progress">
+    Track operation progress
+  </Card>
+</CardGroup>
+
+## Troubleshooting
+
+### Common Issues
+
+**"Class not registered" error**
+- Ensure Windows Package Manager is installed
+- Verify your app targets the correct Windows SDK version
+- Check that WinGet is available at runtime
+
+**Access denied errors**
+- Some operations require administrator privileges
+- Declare `runFullTrust` capability in your app manifest
+
+**Package not found**
+- Ensure catalog is connected before searching
+- Check catalog name and package ID spelling
+- Verify catalog sources are configured correctly

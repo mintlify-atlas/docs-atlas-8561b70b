@@ -1,0 +1,143 @@
+---
+title: winget features
+description: Displays experimental features and their status
+---
+
+The `features` command displays available experimental features in WinGet and their current status.
+
+## Syntax
+
+```bash
+winget features
+```
+
+## No Options
+
+The features command takes no arguments or options.
+
+## Examples
+
+List all features:
+```bash
+winget features
+```
+
+## Output Format
+
+Displays a table of experimental features:
+
+```
+Experimental features are in development and may change at any time.
+
+Feature              Status     Property                      Link
+----------------------------------------------------------------------------------
+Configuration        Enabled    experimentalFeatures.config   https://aka.ms/winget-settings
+Direct MSI           Disabled   experimentalFeatures.directMSI https://aka.ms/winget-settings
+Windows Feature      Disabled   experimentalFeatures.windowsFeature https://aka.ms/winget-settings
+Dependencies         Enabled    experimentalFeatures.dependencies https://aka.ms/winget-settings
+```
+
+## Column Descriptions
+
+### Feature
+
+Name of the experimental feature.
+
+### Status
+
+- **Enabled** - Feature is active
+- **Disabled** - Feature is inactive
+
+### Property
+
+Settings JSON property to control the feature.
+
+### Link
+
+Documentation URL for the feature.
+
+## Experimental Features
+
+### Configuration
+
+Enables DSC configuration file support.
+
+```json
+"experimentalFeatures": {
+  "configuration": true
+}
+```
+
+### Direct MSI
+
+Enables direct MSI installation without Windows Installer service.
+
+```json
+"experimentalFeatures": {
+  "directMSI": true
+}
+```
+
+### Windows Feature
+
+Enables Windows optional feature management.
+
+```json
+"experimentalFeatures": {
+  "windowsFeature": true
+}
+```
+
+### Dependencies
+
+Enables automatic dependency installation.
+
+```json
+"experimentalFeatures": {
+  "dependencies": true
+}
+```
+
+## Enabling Features
+
+Enable features by editing settings.json:
+
+```bash
+# Open settings
+winget settings
+
+# Add to settings.json
+{
+  "experimentalFeatures": {
+    "configuration": true,
+    "dependencies": true
+  }
+}
+```
+
+## Feature Status
+
+Features may:
+- Change behavior between releases
+- Be promoted to stable features
+- Be removed if unsuccessful
+- Have bugs or incomplete functionality
+
+## Group Policy
+
+Experimental features can be controlled by Group Policy:
+
+- Policy: `EnableExperimentalFeatures`
+- If disabled by policy, features cannot be enabled by users
+
+## Exit Codes
+
+- `0` - Success
+
+<Note>
+Experimental features are subject to change and may not be suitable for production environments.
+</Note>
+
+<Warning>
+Enabling experimental features may cause unexpected behavior or instability.
+</Warning>

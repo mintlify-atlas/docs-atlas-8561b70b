@@ -1,0 +1,105 @@
+---
+title: CLI Overview
+description: Complete reference for Windows Package Manager (WinGet) command-line interface
+---
+
+Windows Package Manager (WinGet) is a command-line tool that enables you to discover, install, upgrade, remove, and configure applications on Windows devices.
+
+## Command Structure
+
+All WinGet commands follow this basic structure:
+
+```bash
+winget [command] [options]
+```
+
+## Available Commands
+
+### Package Management
+
+- [install](/cli/install) - Installs a package
+- [uninstall](/cli/uninstall) - Uninstalls a package
+- [upgrade](/cli/upgrade) - Upgrades installed packages
+- [download](/cli/download) - Downloads a package installer
+- [list](/cli/list) - Lists installed packages
+- [search](/cli/search) - Searches for available packages
+- [show](/cli/show) - Shows package information
+- [pin](/cli/pin) - Manages package pins to block upgrades
+
+### Source Management
+
+- [source](/cli/source) - Manages package sources
+- [source add](/cli/source-add) - Adds a new package source
+- [source list](/cli/source-list) - Lists configured sources
+- [source update](/cli/source-update) - Updates source data
+- [source remove](/cli/source-remove) - Removes a source
+- [source reset](/cli/source-reset) - Resets sources to default
+
+### Configuration Management
+
+- [configure](/cli/configure) - Applies a configuration file
+- [configure show](/cli/configure-show) - Shows configuration details
+- [configure list](/cli/configure-list) - Lists configuration history
+- [configure test](/cli/configure-test) - Tests a configuration
+- [configure validate](/cli/configure-validate) - Validates configuration syntax
+
+### Import/Export
+
+- [export](/cli/export) - Exports installed packages to JSON
+- [import](/cli/import) - Installs packages from JSON file
+
+### Utilities
+
+- [validate](/cli/validate) - Validates a manifest file
+- [hash](/cli/hash) - Generates SHA256 hash for installers
+- [settings](/cli/settings) - Opens or manages settings
+- [features](/cli/features) - Shows experimental features
+
+## Global Options
+
+These options are available for all commands:
+
+<ParamField path="--help" type="flag">
+  Displays help information for the command
+</ParamField>
+
+<ParamField path="--verbose-logs" type="flag">
+  Enables verbose logging output
+</ParamField>
+
+<ParamField path="--disable-interactivity" type="flag">
+  Disables interactive prompts
+</ParamField>
+
+<ParamField path="--wait" type="flag">
+  Prompts user to press a key before exiting
+</ParamField>
+
+<ParamField path="--logs" type="flag">
+  Opens the logs directory after command execution
+</ParamField>
+
+## Exit Codes
+
+- `0` - Success
+- `1` - Generic error
+- `0x8A150001` - Package not found
+- `0x8A150002` - No applicable installer found
+- `0x8A150011` - User cancelled operation
+
+## Examples
+
+View version information:
+```bash
+winget --version
+```
+
+View system information:
+```bash
+winget --info
+```
+
+Get help for any command:
+```bash
+winget install --help
+```

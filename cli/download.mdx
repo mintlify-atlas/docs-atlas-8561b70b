@@ -1,0 +1,169 @@
+---
+title: winget download
+description: Downloads package installers without installing
+---
+
+The `download` command downloads the installer for a specified package without installing it.
+
+## Syntax
+
+```bash
+winget download [<query>] [options]
+```
+
+## Arguments
+
+<ParamField path="query" type="string">
+  Search query to find the package to download
+</ParamField>
+
+## Package Selection Options
+
+<ParamField path="--id" type="string">
+  Filter by package identifier
+</ParamField>
+
+<ParamField path="--name" type="string">
+  Filter by package name
+</ParamField>
+
+<ParamField path="--moniker" type="string">
+  Filter by package moniker
+</ParamField>
+
+<ParamField path="-m, --manifest" type="path">
+  Path to manifest file
+</ParamField>
+
+<ParamField path="-v, --version" type="string">
+  Specific version to download
+</ParamField>
+
+<ParamField path="-s, --source" type="string">
+  Source to search for the package
+</ParamField>
+
+<ParamField path="-e, --exact" type="flag">
+  Use exact string matching for queries
+</ParamField>
+
+<ParamField path="--scope" type="string">
+  Scope filter: `user` or `machine`
+</ParamField>
+
+<ParamField path="-a, --architecture" type="string">
+  Select installer architecture: `x86`, `x64`, `arm`, `arm64`
+</ParamField>
+
+<ParamField path="--installer-type" type="string">
+  Select installer type: `msix`, `msi`, `exe`, etc.
+</ParamField>
+
+<ParamField path="--locale" type="string">
+  Locale to use (BCP-47 format)
+</ParamField>
+
+<ParamField path="--platform" type="string">
+  Platform filter for Microsoft Store packages: `Windows.Desktop`, `Windows.Universal`, `Windows.IoT`, `Windows.Team`, `Windows.Holographic`
+</ParamField>
+
+<ParamField path="--os-version" type="string">
+  Minimum OS version filter
+</ParamField>
+
+## Download Options
+
+<ParamField path="-d, --download-directory" type="path">
+  Directory to save the downloaded installer. Defaults to current directory.
+</ParamField>
+
+<ParamField path="--ignore-security-hash" type="flag">
+  Ignore installer hash validation
+</ParamField>
+
+<ParamField path="--skip-dependencies" type="flag">
+  Skip downloading dependencies
+</ParamField>
+
+<ParamField path="--skip-microsoft-store-package-license" type="flag">
+  Skip Microsoft Store package license download
+</ParamField>
+
+<ParamField path="--accept-package-agreements" type="flag">
+  Accept all license agreements
+</ParamField>
+
+<ParamField path="--accept-source-agreements" type="flag">
+  Accept all source agreements
+</ParamField>
+
+## Authentication
+
+<ParamField path="--header" type="string">
+  Custom HTTP header for source requests
+</ParamField>
+
+<ParamField path="--authentication-mode" type="string">
+  Authentication mode: `silent`, `silentPreferred`, `interactive`
+</ParamField>
+
+<ParamField path="--authentication-account" type="string">
+  Account to use for authentication
+</ParamField>
+
+## Examples
+
+Download a package to current directory:
+```bash
+winget download Microsoft.PowerToys
+```
+
+Download to specific directory:
+```bash
+winget download Microsoft.PowerToys --download-directory C:\Downloads
+```
+
+Download specific version:
+```bash
+winget download Microsoft.PowerToys --version 0.70.0
+```
+
+Download with architecture selection:
+```bash
+winget download Python.Python.3.11 --architecture x64
+```
+
+Download Microsoft Store app for specific platform:
+```bash
+winget download 9WZDNCRFJ3T2 --platform Windows.Desktop
+```
+
+Download without dependencies:
+```bash
+winget download Microsoft.PowerToys --skip-dependencies
+```
+
+Download with all agreements accepted:
+```bash
+winget download Microsoft.PowerToys --accept-package-agreements --accept-source-agreements
+```
+
+## Output
+
+The command downloads the installer and any dependencies to the specified directory. It also creates a JSON file with package metadata.
+
+```
+Downloading Microsoft.PowerToys...
+Successfully downloaded installer to: C:\Downloads\PowerToysSetup-0.70.0-x64.exe
+```
+
+## Exit Codes
+
+- `0` - Success
+- `0x8A150001` - Package not found
+- `0x8A150002` - No applicable installer
+- `0x8A150011` - User cancelled
+
+<Note>
+The download command is useful for offline installations, caching installers, or distributing packages within an organization.
+</Note>

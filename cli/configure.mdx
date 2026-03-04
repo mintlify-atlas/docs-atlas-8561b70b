@@ -1,0 +1,154 @@
+---
+title: winget configure
+description: Applies DSC configuration files to set up system state
+---
+
+The `configure` command applies Desired State Configuration (DSC) files to configure Windows settings, install applications, and set up development environments. You can also use the `configuration` or `dsc` alias.
+
+## Syntax
+
+```bash
+winget configure [<file>] [options]
+```
+
+## Arguments
+
+<ParamField path="file" type="path">
+  Path to YAML configuration file or URL
+</ParamField>
+
+## Configuration Options
+
+<ParamField path="-f, --file" type="path">
+  Configuration file path or URL (alternative to positional argument)
+</ParamField>
+
+<ParamField path="-h, --history" type="string">
+  Apply configuration from history by ID
+</ParamField>
+
+<ParamField path="--module-path" type="path">
+  Path to PowerShell modules directory
+</ParamField>
+
+<ParamField path="--processor-path" type="path">
+  Path to custom DSC processor
+</ParamField>
+
+## Behavior Options
+
+<ParamField path="--accept-configuration-agreements" type="flag">
+  Accept configuration agreements without prompting
+</ParamField>
+
+<ParamField path="--suppress-initial-details" type="flag">
+  Skip displaying configuration details before applying
+</ParamField>
+
+## Feature Management
+
+<ParamField path="--enable" type="flag">
+  Enable configuration feature (requires no other arguments)
+</ParamField>
+
+<ParamField path="--disable" type="flag">
+  Disable configuration feature (requires no other arguments)
+</ParamField>
+
+## Examples
+
+Apply configuration file:
+```bash
+winget configure development-setup.yaml
+```
+
+Apply from URL:
+```bash
+winget configure https://example.com/config.yaml
+```
+
+Apply with agreements accepted:
+```bash
+winget configure setup.yaml --accept-configuration-agreements
+```
+
+Apply from history:
+```bash
+winget configure --history abc123
+```
+
+Enable configuration feature:
+```bash
+winget configure --enable
+```
+
+## Configuration File Format
+
+Configuration files use YAML format with DSC resources:
+
+```yaml
+properties:
+  configurationVersion: 0.2.0
+  resources:
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      directives:
+        description: Install Visual Studio Code
+        allowPrerelease: false
+      settings:
+        id: Microsoft.VisualStudioCode
+        source: winget
+    
+    - resource: PSDscResources/Registry
+      directives:
+        description: Set system preference
+      settings:
+        Key: HKLM:\Software\MyApp
+        ValueName: Setting
+        ValueData: Enabled
+```
+
+## Workflow
+
+When applying a configuration:
+
+1. **Parse** - Validates configuration file syntax
+2. **Show** - Displays configuration details
+3. **Confirm** - Prompts for user confirmation (unless `--accept-configuration-agreements`)
+4. **Test** - Tests current state against desired state
+5. **Apply** - Applies required changes
+6. **Store** - Saves configuration to history
+
+## Output
+
+```
+Configuration file: development-setup.yaml
+
+Resources:
+  - Microsoft.WinGet.DSC/WinGetPackage: Install Visual Studio Code
+  - PSDscResources/Registry: Set system preference
+
+Do you agree to apply this configuration? [Y/n]: Y
+
+Applying configuration...
+  ✓ Microsoft.WinGet.DSC/WinGetPackage: Installed Microsoft.VisualStudioCode
+  ✓ PSDscResources/Registry: Set registry value
+
+Configuration applied successfully.
+```
+
+## Exit Codes
+
+- `0` - Success
+- `0x8A150031` - Configuration file not found
+- `0x8A150032` - Configuration parsing failed
+- `0x8A150033` - Configuration validation failed
+- `0x8A150034` - Configuration application failed
+- `0x8A150011` - User cancelled
+
+<Note>
+Configuration requires the experimental feature to be enabled. Use `winget configure --enable` if not already enabled.
+</Note>
+
+<Warning>
+Configuration files can make significant system changes. Review configurations carefully before applying.
+</Warning>

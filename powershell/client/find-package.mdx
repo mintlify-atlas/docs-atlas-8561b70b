@@ -1,0 +1,249 @@
+---
+title: Find-WinGetPackage
+description: Search for packages in configured sources
+---
+
+Searches configured sources for packages matching the specified criteria.
+
+## Syntax
+
+```powershell
+Find-WinGetPackage
+    [-Id <string>]
+    [-Name <string>]
+    [-Moniker <string>]
+    [-Source <string>]
+    [-Query <string[]>]
+    [-Tag <string>]
+    [-Command <string>]
+    [-Count <uint>]
+    [-MatchOption <PSPackageFieldMatchOption>]
+    [<CommonParameters>]
+```
+
+## Description
+
+The `Find-WinGetPackage` cmdlet searches configured sources for packages. You can filter packages by ID, name, moniker, tags, commands, or perform a general search across all fields using the Query parameter. Results can be piped to `Install-WinGetPackage` for installation.
+
+## Parameters
+
+<ParamField path="Id" type="string">
+  The package identifier to match against. Supports wildcard matching based on the MatchOption parameter.
+  
+  **Pipeline Input:** true (by property name)  
+  **Parameter Set:** FoundSet
+</ParamField>
+
+<ParamField path="Name" type="string">
+  The package name to match against. Supports wildcard matching based on the MatchOption parameter.
+  
+  **Pipeline Input:** true (by property name)  
+  **Parameter Set:** FoundSet
+</ParamField>
+
+<ParamField path="Moniker" type="string">
+  The package moniker to match against. Monikers are short, memorable names for packages.
+  
+  **Pipeline Input:** true (by property name)  
+  **Parameter Set:** FoundSet
+</ParamField>
+
+<ParamField path="Source" type="string">
+  The name of the source to search for packages. If not specified, searches all configured sources.
+  
+  **Pipeline Input:** true (by property name)  
+  **Parameter Set:** FoundSet
+</ParamField>
+
+<ParamField path="Query" type="string[]">
+  One or more strings that match against all fields of a package. Use for general search.
+  
+  **Pipeline Input:** true (by property name, remaining arguments)  
+  **Parameter Set:** FoundSet  
+  **Position:** 0
+</ParamField>
+
+<ParamField path="Tag" type="string">
+  Filter packages by tag. Matches against the tags defined in the package manifest.
+  
+  **Pipeline Input:** true (by property name)  
+  **Parameter Set:** FoundSet
+</ParamField>
+
+<ParamField path="Command" type="string">
+  Filter packages by command. Matches against commands provided by the package.
+  
+  **Pipeline Input:** true (by property name)  
+  **Parameter Set:** FoundSet
+</ParamField>
+
+<ParamField path="Count" type="uint" default="unlimited">
+  The maximum number of results to return. Valid range: 1-1000.
+  
+  **Pipeline Input:** true (by property name)  
+  **Parameter Set:** FoundSet
+</ParamField>
+
+<ParamField path="MatchOption" type="PSPackageFieldMatchOption" default="ContainsCaseInsensitive">
+  Controls how package fields are matched. Valid values:
+  - `Equals` - Exact match (case sensitive)
+  - `EqualsCaseInsensitive` - Exact match (case insensitive)
+  - `StartsWithCaseInsensitive` - Starts with match
+  - `ContainsCaseInsensitive` - Contains match
+  
+  **Pipeline Input:** true (by property name)  
+  **Parameter Set:** FoundSet
+</ParamField>
+
+## Outputs
+
+<ResponseField name="PSFoundCatalogPackage" type="object">
+  A package found in configured sources.
+  
+  <Expandable title="properties">
+    <ResponseField name="Id" type="string">
+      The package identifier.
+    </ResponseField>
+    
+    <ResponseField name="Name" type="string">
+      The package name.
+    </ResponseField>
+    
+    <ResponseField name="Version" type="string">
+      The default install version of the package.
+    </ResponseField>
+    
+    <ResponseField name="Source" type="string">
+      The source name where the package is available.
+    </ResponseField>
+    
+    <ResponseField name="Publisher" type="string">
+      The package publisher.
+    </ResponseField>
+    
+    <ResponseField name="Description" type="string">
+      The package description.
+    </ResponseField>
+    
+    <ResponseField name="Tags" type="string[]">
+      Tags associated with the package.
+    </ResponseField>
+    
+    <ResponseField name="Moniker" type="string">
+      The package moniker (short name).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Examples
+
+### Example 1: Search by Name
+
+```powershell
+Find-WinGetPackage -Name "Visual Studio Code"
+```
+
+Finds packages with names containing "Visual Studio Code".
+
+### Example 2: Search by ID
+
+```powershell
+Find-WinGetPackage -Id Microsoft.PowerToys
+```
+
+Finds the PowerToys package using its exact ID.
+
+### Example 3: General Search
+
+```powershell
+Find-WinGetPackage -Query "python"
+```
+
+Searches for "python" across all package fields.
+
+### Example 4: Search in Specific Source
+
+```powershell
+Find-WinGetPackage -Name "PowerToys" -Source winget
+```
+
+Searches for PowerToys only in the winget source.
+
+### Example 5: Search by Tag
+
+```powershell
+Find-WinGetPackage -Tag "utilities"
+```
+
+Finds packages tagged with "utilities".
+
+### Example 6: Search by Command
+
+```powershell
+Find-WinGetPackage -Command "code"
+```
+
+Finds packages that provide the "code" command.
+
+### Example 7: Limit Results
+
+```powershell
+Find-WinGetPackage -Query "browser" -Count 5
+```
+
+Returns the first 5 packages matching "browser".
+
+### Example 8: Exact Match
+
+```powershell
+Find-WinGetPackage -Name "Git" -MatchOption EqualsCaseInsensitive
+```
+
+Finds packages with the exact name "Git" (case insensitive).
+
+### Example 9: Starts With Match
+
+```powershell
+Find-WinGetPackage -Name "Micro" -MatchOption StartsWithCaseInsensitive
+```
+
+Finds packages whose name starts with "Micro".
+
+### Example 10: Search and Install
+
+```powershell
+Find-WinGetPackage -Id Microsoft.PowerToys | Install-WinGetPackage
+```
+
+Finds PowerToys and pipes it to Install-WinGetPackage for installation.
+
+### Example 11: Search and Select
+
+```powershell
+Find-WinGetPackage -Query "editor" | Select-Object Name, Id, Version, Source
+```
+
+Searches for editors and displays selected properties.
+
+### Example 12: Search Multiple Terms
+
+```powershell
+Find-WinGetPackage -Query "text", "editor"
+```
+
+Searches for packages matching both "text" and "editor".
+
+## Notes
+
+- **Alias:** `fdwgp`
+- Default `MatchOption` is `ContainsCaseInsensitive` for search operations
+- Results are limited to 1000 packages maximum
+- Use `-Count` to limit the number of results
+- Packages can be piped to `Install-WinGetPackage` for installation
+- Search occurs across all configured sources unless `-Source` is specified
+
+## Related Links
+
+- [Install-WinGetPackage](/powershell/client/install-package)
+- [Get-WinGetPackage](/powershell/client/get-package)
+- [Update-WinGetPackage](/powershell/client/update-package)

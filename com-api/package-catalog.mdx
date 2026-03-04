@@ -1,0 +1,829 @@
+---
+title: 'PackageCatalog'
+description: 'Search for packages and retrieve package information from catalogs'
+---
+
+## Overview
+
+`PackageCatalog` represents a searchable package source. Before using a catalog, you must first obtain a `PackageCatalogReference` and connect to it. Once connected, you can search for packages using various filters.
+
+## Class Definitions
+
+### PackageCatalogReference
+
+```csharp
+runtimeclass PackageCatalogReference
+{
+    Boolean IsComposite { get; };
+    PackageCatalogInfo Info { get; };
+    
+    IAsyncOperation<ConnectResult> ConnectAsync();
+    ConnectResult Connect();
+    
+    String AdditionalPackageCatalogArguments;
+    IVectorView<SourceAgreement> SourceAgreements { get; };
+    Boolean AcceptSourceAgreements;
+    TimeSpan PackageCatalogBackgroundUpdateInterval;
+    Boolean InstalledPackageInformationOnly;
+    AuthenticationArguments AuthenticationArguments;
+    AuthenticationInfo AuthenticationInfo { get; };
+    
+    IAsyncOperationWithProgress<RefreshPackageCatalogResult, Double> 
+        RefreshPackageCatalogAsync();
+}
+```
+
+### PackageCatalog
+
+```csharp
+runtimeclass PackageCatalog
+{
+    Boolean IsComposite { get; };
+    PackageCatalogInfo Info { get; };
+    
+    IAsyncOperation<FindPackagesResult> FindPackagesAsync(FindPackagesOptions options);
+    FindPackagesResult FindPackages(FindPackagesOptions options);
+}
+```
+
+### PackageCatalogInfo
+
+```csharp
+runtimeclass PackageCatalogInfo
+{
+    String Id { get; };
+    String Name { get; };
+    String Type { get; };
+    String Argument { get; };
+    DateTime LastUpdateTime { get; };
+    PackageCatalogOrigin Origin { get; };
+    PackageCatalogTrustLevel TrustLevel { get; };
+    Boolean Explicit { get; };
+    Int32 Priority { get; };
+}
+```
+
+## Connecting to a Catalog
+
+### Basic Connection
+
+<CodeGroup>
+```csharp C#
+var manager = new PackageManager();
+var catalogRef = manager.GetPredefinedPackageCatalog(
+    PredefinedPackageCatalog.OpenWindowsCatalog
+);
+
+// Connect to catalog
+var connectResult = await catalogRef.ConnectAsync();
+
+if (connectResult.Status == ConnectResultStatus.Ok)
+{
+    var catalog = connectResult.PackageCatalog;
+    Console.WriteLine("Connected to catalog");
+    
+    // Now you can search
+}
+else
+{
+    Console.WriteLine($"Connection failed: {connectResult.Status}");
+    Console.WriteLine($"Error: 0x{connectResult.ExtendedErrorCode:X}");
+}
+```
+
+```cpp C++
+PackageManager manager;
+auto catalogRef = manager.GetPredefinedPackageCatalog(
+    PredefinedPackageCatalog::OpenWindowsCatalog
+);
+
+auto connectResult = co_await catalogRef.ConnectAsync();
+
+if (connectResult.Status() == ConnectResultStatus::Ok)
+{
+    auto catalog = connectResult.PackageCatalog();
+    // Now you can search
+}
+```
+</CodeGroup>
+
+### Connection with Agreement Acceptance
+
+Some catalogs require accepting source agreements:
+
+<CodeGroup>
+```csharp C#
+var catalogRef = manager.GetPackageCatalogByName("customsource");
+
+// Check for required agreements
+var agreements = catalogRef.SourceAgreements;
+if (agreements.Count > 0)
+{
+    Console.WriteLine("Source requires acceptance of agreements:");
+    foreach (var agreement in agreements)
+    {
+        Console.WriteLine($"- {agreement.Label}");
+        Console.WriteLine($"  {agreement.Text}");
+        Console.WriteLine($"  URL: {agreement.Url}");
+    }
+    
+    // Accept agreements
+    catalogRef.AcceptSourceAgreements = true;
+}
+
+var connectResult = await catalogRef.ConnectAsync();
+```
+
+```cpp C++
+auto catalogRef = manager.GetPackageCatalogByName(L"customsource");
+
+auto agreements = catalogRef.SourceAgreements();
+if (agreements.Size() > 0)
+{
+    // Display agreements
+    for (auto const& agreement : agreements)
+    {
+        std::wcout << agreement.Label().c_str() << std::endl;
+        std::wcout << agreement.Text().c_str() << std::endl;
+    }
+    
+    catalogRef.AcceptSourceAgreements(true);
+}
+
+auto connectResult = co_await catalogRef.ConnectAsync();
+```
+</CodeGroup>
+
+### Authentication
+
+For catalogs requiring authentication:
+
+<CodeGroup>
+```csharp C#
+var catalogRef = manager.GetPackageCatalogByName("privatecatalog");
+
+// Check authentication requirements
+var authInfo = catalogRef.AuthenticationInfo;
+if (authInfo != null && authInfo.AuthenticationType == AuthenticationType.MicrosoftEntraId)
+{
+    // Set up authentication
+    var authArgs = new AuthenticationArguments()
+    {
+        AuthenticationMode = AuthenticationMode.SilentPreferred,
+        AuthenticationAccount = "user@contoso.com"
+    };
+    catalogRef.AuthenticationArguments = authArgs;
+}
+
+var connectResult = await catalogRef.ConnectAsync();
+```
+
+```cpp C++
+auto catalogRef = manager.GetPackageCatalogByName(L"privatecatalog");
+
+auto authInfo = catalogRef.AuthenticationInfo();
+if (authInfo && authInfo.AuthenticationType() == AuthenticationType::MicrosoftEntraId)
+{
+    AuthenticationArguments authArgs;
+    authArgs.AuthenticationMode(AuthenticationMode::SilentPreferred);
+    authArgs.AuthenticationAccount(L"user@contoso.com");
+    catalogRef.AuthenticationArguments(authArgs);
+}
+
+auto connectResult = co_await catalogRef.ConnectAsync();
+```
+</CodeGroup>
+
+## Searching for Packages
+
+### FindPackagesOptions
+
+```csharp
+runtimeclass FindPackagesOptions
+{
+    FindPackagesOptions();
+    
+    IVector<PackageMatchFilter> Selectors { get; };
+    IVector<PackageMatchFilter> Filters { get; };
+    UInt32 ResultLimit;
+}
+```
+
+**Search Logic:**
+- **Selectors** - You must match at least ONE selector (OR logic)
+- **Filters** - You must match ALL filters (AND logic)
+- Final result = `(Selector1 OR Selector2 OR ...) AND Filter1 AND Filter2 AND ...`
+
+### PackageMatchFilter
+
+<ParamField path="Field" type="PackageMatchField" required>
+  The field to search
+</ParamField>
+
+<ParamField path="Value" type="String" required>
+  The value to match
+</ParamField>
+
+<ParamField path="Option" type="PackageFieldMatchOption" required>
+  How to match the value
+</ParamField>
+
+**PackageMatchField values:**
+- `CatalogDefault` - Default search across all fields
+- `Id` - Package identifier
+- `Name` - Package name
+- `Moniker` - Package moniker (short name)
+- `Command` - Executable command
+- `Tag` - Package tags
+- `PackageFamilyName` - Package family name
+- `ProductCode` - Product code
+
+**PackageFieldMatchOption values:**
+- `Equals` - Case-sensitive exact match
+- `EqualsCaseInsensitive` - Case-insensitive exact match
+- `StartsWithCaseInsensitive` - Case-insensitive prefix match
+- `ContainsCaseInsensitive` - Case-insensitive substring match
+
+### Basic Search
+
+<CodeGroup>
+```csharp C#
+var options = new FindPackagesOptions();
+
+// Search by package ID
+var filter = new PackageMatchFilter()
+{
+    Field = PackageMatchField.Id,
+    Value = "Microsoft.PowerToys",
+    Option = PackageFieldMatchOption.Equals
+};
+options.Selectors.Add(filter);
+
+var result = await catalog.FindPackagesAsync(options);
+
+if (result.Status == FindPackagesResultStatus.Ok)
+{
+    Console.WriteLine($"Found {result.Matches.Count} packages");
+    
+    foreach (var match in result.Matches)
+    {
+        var package = match.CatalogPackage;
+        Console.WriteLine($"ID: {package.Id}");
+        Console.WriteLine($"Name: {package.Name}");
+        Console.WriteLine($"Version: {package.DefaultInstallVersion.Version}");
+    }
+    
+    if (result.WasLimitExceeded)
+    {
+        Console.WriteLine("Results were truncated");
+    }
+}
+```
+
+```cpp C++
+FindPackagesOptions options;
+
+PackageMatchFilter filter;
+filter.Field(PackageMatchField::Id);
+filter.Value(L"Microsoft.PowerToys");
+filter.Option(PackageFieldMatchOption::Equals);
+options.Selectors().Append(filter);
+
+auto result = co_await catalog.FindPackagesAsync(options);
+
+if (result.Status() == FindPackagesResultStatus::Ok)
+{
+    std::wcout << L"Found " << result.Matches().Size() 
+              << L" packages" << std::endl;
+    
+    for (auto const& match : result.Matches())
+    {
+        auto package = match.CatalogPackage();
+        std::wcout << L"ID: " << package.Id().c_str() << std::endl;
+        std::wcout << L"Name: " << package.Name().c_str() << std::endl;
+    }
+}
+```
+</CodeGroup>
+
+### Search by Name (Partial Match)
+
+<CodeGroup>
+```csharp C#
+var options = new FindPackagesOptions();
+
+// Search for packages containing "visual studio"
+var filter = new PackageMatchFilter()
+{
+    Field = PackageMatchField.Name,
+    Value = "visual studio",
+    Option = PackageFieldMatchOption.ContainsCaseInsensitive
+};
+options.Selectors.Add(filter);
+
+// Limit results
+options.ResultLimit = 10;
+
+var result = await catalog.FindPackagesAsync(options);
+```
+
+```cpp C++
+FindPackagesOptions options;
+
+PackageMatchFilter filter;
+filter.Field(PackageMatchField::Name);
+filter.Value(L"visual studio");
+filter.Option(PackageFieldMatchOption::ContainsCaseInsensitive);
+options.Selectors().Append(filter);
+
+options.ResultLimit(10);
+
+auto result = co_await catalog.FindPackagesAsync(options);
+```
+</CodeGroup>
+
+### Multiple Selectors (OR Logic)
+
+<CodeGroup>
+```csharp C#
+var options = new FindPackagesOptions();
+
+// Find by ID OR moniker
+options.Selectors.Add(new PackageMatchFilter()
+{
+    Field = PackageMatchField.Id,
+    Value = "Microsoft.VisualStudioCode",
+    Option = PackageFieldMatchOption.Equals
+});
+
+options.Selectors.Add(new PackageMatchFilter()
+{
+    Field = PackageMatchField.Moniker,
+    Value = "vscode",
+    Option = PackageFieldMatchOption.EqualsCaseInsensitive
+});
+
+// This will find packages matching EITHER selector
+var result = await catalog.FindPackagesAsync(options);
+```
+
+```cpp C++
+FindPackagesOptions options;
+
+PackageMatchFilter idFilter;
+idFilter.Field(PackageMatchField::Id);
+idFilter.Value(L"Microsoft.VisualStudioCode");
+idFilter.Option(PackageFieldMatchOption::Equals);
+options.Selectors().Append(idFilter);
+
+PackageMatchFilter monikerFilter;
+monikerFilter.Field(PackageMatchField::Moniker);
+monikerFilter.Value(L"vscode");
+monikerFilter.Option(PackageFieldMatchOption::EqualsCaseInsensitive);
+options.Selectors().Append(monikerFilter);
+
+auto result = co_await catalog.FindPackagesAsync(options);
+```
+</CodeGroup>
+
+### Using Filters (AND Logic)
+
+<CodeGroup>
+```csharp C#
+var options = new FindPackagesOptions();
+
+// Selector: search for packages with "microsoft" in name
+options.Selectors.Add(new PackageMatchFilter()
+{
+    Field = PackageMatchField.Name,
+    Value = "microsoft",
+    Option = PackageFieldMatchOption.ContainsCaseInsensitive
+});
+
+// Filter: only packages with specific tag
+options.Filters.Add(new PackageMatchFilter()
+{
+    Field = PackageMatchField.Tag,
+    Value = "developer-tools",
+    Option = PackageFieldMatchOption.Equals
+});
+
+// This finds packages with "microsoft" in name AND tag "developer-tools"
+var result = await catalog.FindPackagesAsync(options);
+```
+
+```cpp C++
+FindPackagesOptions options;
+
+PackageMatchFilter selector;
+selector.Field(PackageMatchField::Name);
+selector.Value(L"microsoft");
+selector.Option(PackageFieldMatchOption::ContainsCaseInsensitive);
+options.Selectors().Append(selector);
+
+PackageMatchFilter filter;
+filter.Field(PackageMatchField::Tag);
+filter.Value(L"developer-tools");
+filter.Option(PackageFieldMatchOption::Equals);
+options.Filters().Append(filter);
+
+auto result = co_await catalog.FindPackagesAsync(options);
+```
+</CodeGroup>
+
+### Search All Packages
+
+<CodeGroup>
+```csharp C#
+// Empty options returns all packages (up to ResultLimit)
+var options = new FindPackagesOptions()
+{
+    ResultLimit = 100 // Limit to 100 packages
+};
+
+var result = await catalog.FindPackagesAsync(options);
+
+Console.WriteLine($"Total packages: {result.Matches.Count}");
+if (result.WasLimitExceeded)
+{
+    Console.WriteLine("More packages available, but limited to 100");
+}
+```
+
+```cpp C++
+FindPackagesOptions options;
+options.ResultLimit(100);
+
+auto result = co_await catalog.FindPackagesAsync(options);
+
+std::wcout << L"Total packages: " << result.Matches().Size() << std::endl;
+if (result.WasLimitExceeded())
+{
+    std::wcout << L"Results were truncated" << std::endl;
+}
+```
+</CodeGroup>
+
+## Working with Results
+
+### FindPackagesResult
+
+```csharp
+runtimeclass FindPackagesResult
+{
+    FindPackagesResultStatus Status { get; };
+    IVectorView<MatchResult> Matches { get; };
+    Boolean WasLimitExceeded { get; };
+    HRESULT ExtendedErrorCode { get; };
+}
+```
+
+**FindPackagesResultStatus values:**
+- `Ok` - Search successful
+- `BlockedByPolicy` - Blocked by group policy
+- `CatalogError` - Catalog error occurred
+- `InternalError` - Internal error
+- `InvalidOptions` - Invalid search options
+- `AuthenticationError` - Authentication failed
+- `AccessDenied` - Access denied to catalog
+
+### MatchResult
+
+```csharp
+runtimeclass MatchResult
+{
+    CatalogPackage CatalogPackage { get; };
+    PackageMatchFilter MatchCriteria { get; };
+}
+```
+
+<CodeGroup>
+```csharp C#
+foreach (var match in findResult.Matches)
+{
+    var package = match.CatalogPackage;
+    var criteria = match.MatchCriteria;
+    
+    Console.WriteLine($"Package: {package.Name}");
+    Console.WriteLine($"Matched on: {criteria.Field} = {criteria.Value}");
+    
+    // Access package details
+    if (package.DefaultInstallVersion != null)
+    {
+        var version = package.DefaultInstallVersion;
+        Console.WriteLine($"Version: {version.Version}");
+        Console.WriteLine($"Publisher: {version.Publisher}");
+        Console.WriteLine($"Display Name: {version.DisplayName}");
+    }
+    
+    // Check if update available
+    if (package.IsUpdateAvailable)
+    {
+        Console.WriteLine("Update available!");
+    }
+}
+```
+
+```cpp C++
+for (auto const& match : findResult.Matches())
+{
+    auto package = match.CatalogPackage();
+    auto criteria = match.MatchCriteria();
+    
+    std::wcout << L"Package: " << package.Name().c_str() << std::endl;
+    std::wcout << L"Matched on: " << static_cast<int>(criteria.Field()) 
+              << L" = " << criteria.Value().c_str() << std::endl;
+    
+    if (package.DefaultInstallVersion())
+    {
+        auto version = package.DefaultInstallVersion();
+        std::wcout << L"Version: " << version.Version().c_str() << std::endl;
+    }
+    
+    if (package.IsUpdateAvailable())
+    {
+        std::wcout << L"Update available!" << std::endl;
+    }
+}
+```
+</CodeGroup>
+
+## CatalogPackage
+
+```csharp
+runtimeclass CatalogPackage
+{
+    String Id { get; };
+    String Name { get; };
+    PackageVersionInfo InstalledVersion { get; };
+    IVectorView<PackageVersionId> AvailableVersions { get; };
+    PackageVersionInfo DefaultInstallVersion { get; };
+    PackageVersionInfo GetPackageVersionInfo(PackageVersionId versionKey);
+    Boolean IsUpdateAvailable { get; };
+    
+    IAsyncOperation<CheckInstalledStatusResult> CheckInstalledStatusAsync(InstalledStatusType checkTypes);
+    CheckInstalledStatusResult CheckInstalledStatus(InstalledStatusType checkTypes);
+    
+    IReference<Int32> CatalogPriority { get; };
+}
+```
+
+### Getting Package Metadata
+
+<CodeGroup>
+```csharp C#
+var package = match.CatalogPackage;
+var version = package.DefaultInstallVersion;
+
+// Get catalog metadata (requires contract v6+)
+var metadata = version.GetCatalogPackageMetadata();
+
+Console.WriteLine($"Publisher: {metadata.Publisher}");
+Console.WriteLine($"License: {metadata.License}");
+Console.WriteLine($"Description: {metadata.Description}");
+Console.WriteLine($"Package URL: {metadata.PackageUrl}");
+Console.WriteLine($"Publisher URL: {metadata.PublisherUrl}");
+
+// Tags
+if (metadata.Tags.Count > 0)
+{
+    Console.WriteLine("Tags: " + string.Join(", ", metadata.Tags));
+}
+
+// Icons
+foreach (var icon in metadata.Icons)
+{
+    Console.WriteLine($"Icon: {icon.Url} ({icon.Resolution}, {icon.Theme})");
+}
+
+// Agreements
+foreach (var agreement in metadata.Agreements)
+{
+    Console.WriteLine($"Agreement: {agreement.Label}");
+    Console.WriteLine($"  {agreement.Text}");
+    Console.WriteLine($"  URL: {agreement.Url}");
+}
+```
+
+```cpp C++
+auto package = match.CatalogPackage();
+auto version = package.DefaultInstallVersion();
+
+auto metadata = version.GetCatalogPackageMetadata();
+
+std::wcout << L"Publisher: " << metadata.Publisher().c_str() << std::endl;
+std::wcout << L"License: " << metadata.License().c_str() << std::endl;
+std::wcout << L"Description: " << metadata.Description().c_str() << std::endl;
+
+for (auto const& tag : metadata.Tags())
+{
+    std::wcout << L"Tag: " << tag.c_str() << std::endl;
+}
+
+for (auto const& icon : metadata.Icons())
+{
+    std::wcout << L"Icon: " << icon.Url().c_str() << std::endl;
+}
+```
+</CodeGroup>
+
+### Getting Specific Version
+
+<CodeGroup>
+```csharp C#
+var package = match.CatalogPackage;
+
+// List all available versions
+foreach (var versionId in package.AvailableVersions)
+{
+    Console.WriteLine($"Available: {versionId.Version} (Channel: {versionId.Channel})");
+}
+
+// Get specific version
+if (package.AvailableVersions.Count > 0)
+{
+    var versionKey = package.AvailableVersions[0];
+    var versionInfo = package.GetPackageVersionInfo(versionKey);
+    
+    Console.WriteLine($"Version: {versionInfo.Version}");
+    Console.WriteLine($"Display Name: {versionInfo.DisplayName}");
+    Console.WriteLine($"Publisher: {versionInfo.Publisher}");
+}
+```
+
+```cpp C++
+auto package = match.CatalogPackage();
+
+for (auto const& versionId : package.AvailableVersions())
+{
+    std::wcout << L"Available: " << versionId.Version().c_str() 
+              << L" (Channel: " << versionId.Channel().c_str() 
+              << L")" << std::endl;
+}
+
+if (package.AvailableVersions().Size() > 0)
+{
+    auto versionKey = package.AvailableVersions().GetAt(0);
+    auto versionInfo = package.GetPackageVersionInfo(versionKey);
+    
+    std::wcout << L"Version: " << versionInfo.Version().c_str() << std::endl;
+}
+```
+</CodeGroup>
+
+## Composite Catalogs
+
+Composite catalogs combine multiple sources for unified searching:
+
+<CodeGroup>
+```csharp C#
+var manager = new PackageManager();
+
+var options = new CreateCompositePackageCatalogOptions();
+
+// Add catalogs to composite
+options.Catalogs.Add(
+    manager.GetPredefinedPackageCatalog(PredefinedPackageCatalog.OpenWindowsCatalog)
+);
+options.Catalogs.Add(
+    manager.GetLocalPackageCatalog(LocalPackageCatalog.InstalledPackages)
+);
+
+// Set search behavior
+options.CompositeSearchBehavior = CompositeSearchBehavior.RemotePackagesFromAllCatalogs;
+
+// Set installed scope filter
+options.InstalledScope = PackageInstallScope.User;
+
+var compositeCatalog = manager.CreateCompositePackageCatalog(options);
+var connectResult = await compositeCatalog.ConnectAsync();
+
+if (connectResult.Status == ConnectResultStatus.Ok)
+{
+    // Search across all catalogs
+    var findOptions = new FindPackagesOptions();
+    var result = await connectResult.PackageCatalog.FindPackagesAsync(findOptions);
+    
+    foreach (var match in result.Matches)
+    {
+        var package = match.CatalogPackage;
+        
+        // Check if installed
+        if (package.InstalledVersion != null)
+        {
+            Console.WriteLine($"{package.Name} (Installed: {package.InstalledVersion.Version})");
+            
+            if (package.IsUpdateAvailable)
+            {
+                Console.WriteLine($"  Update available: {package.DefaultInstallVersion.Version}");
+            }
+        }
+        else
+        {
+            Console.WriteLine($"{package.Name} (Not installed)");
+        }
+    }
+}
+```
+
+```cpp C++
+PackageManager manager;
+
+CreateCompositePackageCatalogOptions options;
+
+options.Catalogs().Append(
+    manager.GetPredefinedPackageCatalog(
+        PredefinedPackageCatalog::OpenWindowsCatalog
+    )
+);
+options.Catalogs().Append(
+    manager.GetLocalPackageCatalog(
+        LocalPackageCatalog::InstalledPackages
+    )
+);
+
+options.CompositeSearchBehavior(
+    CompositeSearchBehavior::RemotePackagesFromAllCatalogs
+);
+
+auto compositeCatalog = manager.CreateCompositePackageCatalog(options);
+auto connectResult = co_await compositeCatalog.ConnectAsync();
+
+if (connectResult.Status() == ConnectResultStatus::Ok)
+{
+    FindPackagesOptions findOptions;
+    auto result = co_await connectResult.PackageCatalog().FindPackagesAsync(findOptions);
+    
+    for (auto const& match : result.Matches())
+    {
+        auto package = match.CatalogPackage();
+        
+        if (package.InstalledVersion())
+        {
+            std::wcout << package.Name().c_str() << L" (Installed)" << std::endl;
+        }
+    }
+}
+```
+</CodeGroup>
+
+**CompositeSearchBehavior values:**
+- `LocalCatalogs` - Search only local catalogs
+- `RemotePackagesFromRemoteCatalogs` - Search remote catalogs without checking installed status
+- `RemotePackagesFromAllCatalogs` - Search remote catalogs and check local catalogs for installed versions
+- `AllCatalogs` - Search both local and remote catalogs
+
+## Catalog Refresh
+
+Update a catalog to get the latest package information:
+
+<CodeGroup>
+```csharp C#
+var catalogRef = manager.GetPredefinedPackageCatalog(
+    PredefinedPackageCatalog.OpenWindowsCatalog
+);
+
+var operation = catalogRef.RefreshPackageCatalogAsync();
+operation.Progress = (op, progress) =>
+{
+    Console.WriteLine($"Refresh progress: {progress}%");
+};
+
+var result = await operation;
+
+if (result.Status == RefreshPackageCatalogStatus.Ok)
+{
+    Console.WriteLine("Catalog refreshed successfully");
+}
+else
+{
+    Console.WriteLine($"Refresh failed: {result.Status}");
+    Console.WriteLine($"Error: 0x{result.ExtendedErrorCode:X}");
+}
+```
+
+```cpp C++
+auto catalogRef = manager.GetPredefinedPackageCatalog(
+    PredefinedPackageCatalog::OpenWindowsCatalog
+);
+
+auto operation = catalogRef.RefreshPackageCatalogAsync();
+operation.Progress([](auto const& op, double progress)
+{
+    std::wcout << L"Refresh progress: " << progress << L"%" << std::endl;
+});
+
+auto result = co_await operation;
+
+if (result.Status() == RefreshPackageCatalogStatus::Ok)
+{
+    std::wcout << L"Catalog refreshed successfully" << std::endl;
+}
+```
+</CodeGroup>
+
+## Related Types
+
+- [PackageManager](/com-api/package-manager) - Create and manage catalogs
+- [InstallOptions](/com-api/install-options) - Install packages found in catalog
+- [Error Handling](/com-api/error-handling) - Handle catalog errors

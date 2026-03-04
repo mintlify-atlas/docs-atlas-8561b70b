@@ -1,0 +1,657 @@
+---
+title: Manifests
+description: Complete guide to WinGet manifest files, schemas, and YAML structure
+---
+
+Manifests are YAML files that describe packages in the Windows Package Manager ecosystem. They contain all the metadata needed to discover, download, and install applications.
+
+## What is a Manifest?
+
+A manifest is a structured YAML document that defines:
+- Package identification and versioning
+- Installer locations and checksums
+- Localized descriptions and metadata
+- System requirements and dependencies
+- Installation behavior and switches
+
+<Info>
+The YAML format was chosen for its human readability and consistency with other Microsoft development tools.
+</Info>
+
+## Manifest Types
+
+WinGet supports two manifest formats:
+
+### Singleton Manifest
+
+A single YAML file containing all package information. Used for simple packages with one installer and one locale.
+
+```yaml
+# From manifest.md:62-76 (Minimal singleton example)
+PackageIdentifier:  # Publisher.package format
+PackageVersion:     # Version numbering format
+PackageLocale:      # BCP 47 format (e.g. en-US)
+Publisher:          # The name of the publisher
+PackageName:        # The name of the application
+License:            # The license of the application
+ShortDescription:   # The description of the application
+Installers:
+ - Architecture:    # Enumeration of supported architectures
+   InstallerType:   # Enumeration of supported installer types
+   InstallerUrl:    # Path to download installation file
+   InstallerSha256: # SHA256 calculated from installer
+ManifestType:       # The manifest file type
+ManifestVersion: 1.4.0
+```
+
+<Note>
+The singleton format is only valid for packages with a single installer and single locale. For multiple installers or localizations, use the multi-file format.
+</Note>
+
+### Multi-File Manifest
+
+Separates concerns into multiple YAML files for better organization and localization support.
+
+**Required files:**
+<Steps>
+  <Step title="Version File">
+    Declares package identifier, version, and default locale
+  </Step>
+  <Step title="Installer File">
+    Contains all installer-related information
+  </Step>
+  <Step title="Default Locale File">
+    Primary language metadata (required fields)
+  </Step>
+  <Step title="Additional Locale Files (Optional)">
+    Translations in other languages
+  </Step>
+</Steps>
+
+## Complete Multi-File Example
+
+Here's the Windows Terminal package broken into multiple files:
+
+### Version File
+
+```yaml
+# manifests/m/Microsoft/WindowsTerminal/1.6.10571.0/Microsoft.WindowsTerminal.yaml
+PackageIdentifier: Microsoft.WindowsTerminal
+PackageVersion: 1.6.10571.0
+DefaultLocale: en-US
+ManifestType: version
+ManifestVersion: 1.4.0
+```
+
+### Installer File
+
+```yaml
+# manifests/m/Microsoft/WindowsTerminal/1.6.10571.0/Microsoft.WindowsTerminal.installer.yaml
+PackageIdentifier: Microsoft.WindowsTerminal
+PackageVersion: 1.6.10571.0
+Platform:
+ - Windows.Desktop
+MinimumOSVersion: 10.0.18362.0
+InstallerType: msix
+InstallModes:
+ - silent
+PackageFamilyName: Microsoft.WindowsTerminal_8wekyb3d8bbwe
+Installers:
+ - Architecture: x64
+   InstallerUrl: https://github.com/microsoft/terminal/releases/download/v1.6.10571.0/Microsoft.WindowsTerminal_1.6.10571.0_8wekyb3d8bbwe.msixbundle
+   InstallerSha256: 092aa89b1881e058d31b1a8d88f31bb298b5810afbba25c5cb341cfa4904d843
+   SignatureSha256: e53f48473621390c8243ada6345826af7c713cf1f4bbbf0d030599d1e4c175ee
+ - Architecture: arm64
+   InstallerUrl: https://github.com/microsoft/terminal/releases/download/v1.6.10571.0/Microsoft.WindowsTerminal_1.6.10571.0_8wekyb3d8bbwe.msixbundle
+   InstallerSha256: 092aa89b1881e058d31b1a8d88f31bb298b5810afbba25c5cb341cfa4904d843
+   SignatureSha256: e53f48473621390c8243ada6345826af7c713cf1f4bbbf0d030599d1e4c175ee
+ManifestType: installer
+ManifestVersion: 1.4.0
+```
+
+### Default Locale File
+
+```yaml
+# manifests/m/Microsoft/WindowsTerminal/1.6.10571.0/Microsoft.WindowsTerminal.locale.en-US.yaml
+PackageIdentifier: Microsoft.WindowsTerminal
+PackageVersion: 1.6.10571.0
+PackageLocale: en-US
+Publisher: Microsoft
+PublisherURL: https://www.microsoft.com/
+PrivacyURL: https://privacy.microsoft.com/
+PackageName: Windows Terminal
+PackageURL: https://docs.microsoft.com/windows/terminal/
+License: MIT
+LicenseURL: https://github.com/microsoft/terminal/blob/master/LICENSE
+ShortDescription: The new Windows Terminal, a tabbed command line experience for Windows.
+Tags:
+- console
+- command-line
+- shell
+- command-prompt
+- powershell
+- wsl
+- developer-tools
+- utilities
+- cli
+- cmd
+- ps
+- terminal
+ManifestType: defaultLocale
+ManifestVersion: 1.4.0
+```
+
+### Additional Locale File
+
+```yaml
+# manifests/m/Microsoft/WindowsTerminal/1.6.10571.0/Microsoft.WindowsTerminal.locale.fr-FR.yaml
+PackageIdentifier: Microsoft.WindowsTerminal
+PackageVersion: 1.6.10571.0
+PackageLocale: fr-FR
+Publisher: Microsoft
+ShortDescription: Le nouveau terminal Windows, une expérience de ligne de commande à onglets pour Windows.
+ManifestType: locale
+ManifestVersion: 1.4.0
+```
+
+## Manifest Schema
+
+Manifests are validated against JSON schemas. WinGet uses versioned schemas to ensure compatibility.
+
+### Schema Versions
+
+Schemas are located in the repository:
+```
+schemas/JSON/manifests/
+├── latest/
+│   ├── manifest.version.latest.json
+│   ├── manifest.installer.latest.json
+│   ├── manifest.defaultLocale.latest.json
+│   └── manifest.locale.latest.json
+├── v1.0.0/
+├── v1.1.0/
+├── v1.2.0/
+├── v1.4.0/
+└── v1.28.0/  (current)
+```
+
+<Tip>
+Always use the latest schema version for new manifests to access the newest features.
+</Tip>
+
+### Schema References
+
+```yaml
+# yaml-language-server directive for IDE support
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.singleton.1.2.0.schema.json
+
+PackageIdentifier: AppInstallerTest.TestArpVersionSameVersion
+PackageVersion: '1.0'
+# ... rest of manifest
+```
+
+## YAML Conventions
+
+WinGet manifests follow specific YAML conventions:
+
+### Data Type Notation
+
+<CodeGroup>
+```yaml Scalar types
+PackageName: "Windows Terminal"  # string
+MinimumOSVersion: 10.0.18362.0   # string (version)
+ManifestVersion: 1.4.0           # version number
+```
+
+```yaml Arrays
+Tags:              # [ string ]
+- console
+- command-line
+- shell
+
+Platform:          # [ enum ]
+- Windows.Desktop
+```
+
+```yaml Objects
+Agreements:        # { object }
+- AgreementLabel: "EULA"
+  Agreement: "License text..."
+  AgreementUrl: "https://..."
+```
+</CodeGroup>
+
+### Naming Rules
+
+<Warning>
+All fields must be Pascal-cased and cannot be duplicated.
+</Warning>
+
+**Correct:**
+```yaml
+PackageIdentifier: Microsoft.PowerToys
+PackageName: PowerToys
+ShortDescription: Windows system utilities
+```
+
+**Incorrect:**
+```yaml
+packageIdentifier: Microsoft.PowerToys  # Wrong casing
+Package-Name: PowerToys                 # Wrong format
+PackageIdentifier: Contoso.App          # Duplicate key (if used twice)
+```
+
+### Unsupported YAML Features
+
+<Note>
+WinGet manifests currently do not support:
+- Anchors and aliases
+- Complex keys
+- Sets
+</Note>
+
+## Required Fields
+
+### Singleton Manifest
+
+```yaml
+PackageIdentifier: Publisher.Application  # Required
+PackageVersion: 1.0.0                     # Required
+PackageLocale: en-US                      # Required
+Publisher: Publisher Name                 # Required
+PackageName: Application Name             # Required
+License: MIT                              # Required
+ShortDescription: Brief description       # Required
+Installers:                               # Required
+- Architecture: x64                       # Required
+  InstallerType: exe                      # Required
+  InstallerUrl: https://...               # Required
+  InstallerSha256: abc123...              # Required
+ManifestType: singleton                   # Required
+ManifestVersion: 1.4.0                    # Required
+```
+
+### Multi-File Manifest
+
+**Version file requirements:**
+```yaml
+PackageIdentifier: Publisher.Application
+PackageVersion: 1.0.0
+DefaultLocale: en-US
+ManifestType: version
+ManifestVersion: 1.4.0
+```
+
+**Installer file requirements:**
+```yaml
+PackageIdentifier: Publisher.Application  # Must match version file
+PackageVersion: 1.0.0                     # Must match version file
+Installers:                               # At least one installer
+- Architecture: x64
+  InstallerUrl: https://...
+  InstallerSha256: abc123...
+ManifestType: installer
+ManifestVersion: 1.4.0
+```
+
+**Default locale requirements:**
+```yaml
+PackageIdentifier: Publisher.Application
+PackageVersion: 1.0.0
+PackageLocale: en-US                     # Must match DefaultLocale
+Publisher: Publisher Name
+PackageName: Application Name
+License: MIT
+ShortDescription: Brief description
+ManifestType: defaultLocale
+ManifestVersion: 1.4.0
+```
+
+## Optional Metadata
+
+Providing optional fields enhances the user experience:
+
+### Publisher Information
+
+```yaml
+Publisher: Microsoft
+PublisherURL: https://www.microsoft.com/
+PublisherSupportURL: https://support.microsoft.com/
+PrivacyURL: https://privacy.microsoft.com/
+```
+
+### Package Information
+
+```yaml
+PackageName: Windows Terminal
+PackageURL: https://docs.microsoft.com/windows/terminal/
+Author: Microsoft Corporation
+Moniker: terminal
+Copyright: Copyright (c) Microsoft Corporation
+CopyrightURL: https://github.com/microsoft/terminal/blob/master/LICENSE
+ReleaseNotes: |
+  - Bug fixes
+  - Performance improvements
+ReleaseNotesURL: https://github.com/microsoft/terminal/releases/tag/v1.6.10571.0
+```
+
+### Discovery and Search
+
+```yaml
+Tags:
+- terminal
+- console
+- command-line
+- powershell
+- developer-tools
+ShortDescription: Modern terminal application for Windows
+Description: |
+  Windows Terminal is a modern, fast, efficient, powerful, and productive
+  terminal application for users of command-line tools and shells like
+  Command Prompt, PowerShell, and WSL.
+```
+
+## Installer Configuration
+
+### Installer Types
+
+Specify the installer type for proper handling:
+
+```yaml
+InstallerType: msix  # Auto-detected behavior
+# Options: msix, msi, appx, exe, zip, inno, nullsoft, wix, burn, pwa, portable, font
+```
+
+<Info>
+For Nullsoft and Inno Setup installers, WinGet automatically sets silent installation switches.
+</Info>
+
+### Installer Switches
+
+Customize installation behavior:
+
+```yaml
+InstallerSwitches:
+  Silent: /S
+  SilentWithProgress: /S
+  Interactive: /interactive
+  InstallLocation: /DIR="<INSTALLPATH>"
+  Log: /LOG="<LOGPATH>"
+  Upgrade: /upgrade
+  Custom: /CustomFlag
+```
+
+**Common silent switches by installer type:**
+
+| Installer Type | Silent Switch | Documentation |
+|----------------|---------------|---------------|
+| MSI | `/q` | [MSI Command-Line Options](https://docs.microsoft.com/windows/win32/msi/command-line-options) |
+| InstallShield | `/s` | [InstallShield Parameters](https://docs.flexera.com/installshield19helplib/helplibrary/IHelpSetup_EXECmdLine.htm) |
+| Inno Setup | `/SILENT` or `/VERYSILENT` | [Inno Setup docs](https://jrsoftware.org/ishelp/) |
+| Nullsoft | `/S` | [NSIS Silent Install](https://nsis.sourceforge.io/Docs/Chapter4.html#silent) |
+
+### Architecture-Specific Installers
+
+```yaml
+Installers:
+- Architecture: x86
+  InstallerUrl: https://example.com/app-x86.exe
+  InstallerSha256: abc123...
+- Architecture: x64
+  InstallerUrl: https://example.com/app-x64.exe
+  InstallerSha256: def456...
+- Architecture: arm64
+  InstallerUrl: https://example.com/app-arm64.exe
+  InstallerSha256: ghi789...
+```
+
+### Platform and OS Requirements
+
+```yaml
+Platform:
+- Windows.Desktop      # Win32 applications
+# - Windows.Universal  # UWP applications
+
+MinimumOSVersion: 10.0.18362.0  # Windows 10 1903
+```
+
+### Nested Installers (Archives)
+
+For installers packaged in ZIP files:
+
+```yaml
+InstallerType: zip
+NestedInstallerType: exe
+NestedInstallerFiles:
+- RelativeFilePath: "bin\app.exe"
+  PortableCommandAlias: "myapp"
+```
+
+## Advanced Features
+
+### Dependencies
+
+Declare package dependencies:
+
+```yaml
+Dependencies:
+  WindowsFeatures:
+  - IIS-WebServer
+  WindowsLibraries:
+  - Microsoft.UI.Xaml.2.7
+  PackageDependencies:
+  - PackageIdentifier: Microsoft.DotNet.DesktopRuntime.6
+    MinimumVersion: 6.0.0
+  ExternalDependencies:
+  - "Visual C++ Redistributable"
+```
+
+### Apps and Features Entries
+
+Correlate with Add/Remove Programs:
+
+```yaml
+AppsAndFeaturesEntries:
+- DisplayName: "Application Name"
+  DisplayVersion: "1.0.0"
+  ProductCode: "{GUID}"
+  UpgradeCode: "{GUID}"
+  InstallerType: msi
+```
+
+### Package Family Name (MSIX/AppX)
+
+```yaml
+PackageFamilyName: Microsoft.WindowsTerminal_8wekyb3d8bbwe
+```
+
+### Install Modes
+
+```yaml
+InstallModes:
+- interactive
+- silent
+- silentWithProgress
+```
+
+### Scope Control
+
+```yaml
+Scope: user      # user | machine
+```
+
+### Upgrade Behavior
+
+```yaml
+UpgradeBehavior: install  # install | uninstallPrevious
+```
+
+## Creating Manifests
+
+WinGet provides tools to help create manifests:
+
+### Using WinGetCreate
+
+<CodeGroup>
+```bash Install WinGetCreate
+winget install wingetcreate
+```
+
+```bash Create new manifest
+wingetcreate new
+```
+
+```bash Update existing manifest
+wingetcreate update Microsoft.PowerToys --version 0.75.0 --urls https://github.com/...
+```
+</CodeGroup>
+
+<Tip>
+WinGetCreate can automatically submit pull requests to the winget-pkgs repository after creating manifests.
+</Tip>
+
+### Using YAMLCreate.ps1
+
+The winget-pkgs repository includes a PowerShell script:
+
+```bash
+git clone https://github.com/microsoft/winget-pkgs
+cd winget-pkgs/Tools
+.\YAMLCreate.ps1
+```
+
+The script will:
+1. Prompt for installer URL
+2. Download and calculate SHA256
+3. Prompt for metadata
+4. Generate manifest files
+5. Optionally submit PR
+
+## Validation
+
+Validate manifests before submission:
+
+<CodeGroup>
+```bash Validate manifest
+winget validate <path-to-manifests>
+```
+
+```bash Validate specific version
+winget validate manifests/m/Microsoft/PowerToys/0.75.0/
+```
+</CodeGroup>
+
+The validator checks:
+- Schema compliance
+- Required fields present
+- Correct file naming
+- Valid URLs and hashes
+- Proper folder structure
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="String Length">
+    Limit strings to 100 characters before line breaks for readability.
+    
+    ```yaml
+    # Good
+    ShortDescription: A brief description
+    
+    # Better for long descriptions
+    Description: |
+      A longer description that spans
+      multiple lines for better readability
+    ```
+  </Accordion>
+  
+  <Accordion title="Consistency">
+    - Match PackageName and Publisher with Add/Remove Programs entries
+    - Use consistent naming across versions
+    - Include Product Codes for MSI installers
+    - Maintain version numbering scheme
+  </Accordion>
+  
+  <Accordion title="Completeness">
+    Provide as many optional fields as possible:
+    - URLs (package, publisher, license, privacy)
+    - Tags for discoverability
+    - Moniker for popular packages
+    - Release notes
+    - Localized descriptions
+  </Accordion>
+  
+  <Accordion title="Security">
+    - Always include SHA256 hash
+    - Use HTTPS URLs only
+    - Include SignatureSha256 for signed packages
+    - Verify installer sources
+  </Accordion>
+  
+  <Accordion title="Silent Installation">
+    All installers must support silent installation:
+    - Test silent switches before submitting
+    - Use standard switches for common installer types
+    - Document custom switches if needed
+  </Accordion>
+</AccordionGroup>
+
+## Submission Process
+
+After creating manifests:
+
+<Steps>
+  <Step title="Validate Locally">
+    ```bash
+    winget validate manifests/p/Publisher/App/1.0.0/
+    ```
+  </Step>
+  
+  <Step title="Fork winget-pkgs Repository">
+    Fork [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) on GitHub
+  </Step>
+  
+  <Step title="Add Manifest Files">
+    Place files in correct folder structure:
+    ```
+    manifests/<letter>/<publisher>/<app>/<version>/
+    ```
+  </Step>
+  
+  <Step title="Create Pull Request">
+    Submit PR to main branch for validation and review
+  </Step>
+  
+  <Step title="Automated Validation">
+    Wait for automated checks and address any issues
+  </Step>
+  
+  <Step title="Manual Review">
+    Community moderators will review and approve
+  </Step>
+</Steps>
+
+<Note>
+Only one manifest per pull request. Microsoft reserves the right to refuse any submission.
+</Note>
+
+## Schema Reference
+
+Complete schema documentation is available in the repository:
+
+- [Singleton Schema](https://github.com/microsoft/winget-cli/blob/master/schemas/JSON/manifests/v1.4.0/manifest.singleton.1.4.0.json)
+- [Version Schema](https://github.com/microsoft/winget-cli/blob/master/schemas/JSON/manifests/v1.4.0/manifest.version.1.4.0.json)
+- [Installer Schema](https://github.com/microsoft/winget-cli/blob/master/schemas/JSON/manifests/v1.4.0/manifest.installer.1.4.0.json)
+- [Default Locale Schema](https://github.com/microsoft/winget-cli/blob/master/schemas/JSON/manifests/v1.4.0/manifest.defaultLocale.1.4.0.json)
+- [Locale Schema](https://github.com/microsoft/winget-cli/blob/master/schemas/JSON/manifests/v1.4.0/manifest.locale.1.4.0.json)
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Sources" icon="database" href="/concepts/sources">
+    Understand how sources host and serve manifests
+  </Card>
+  <Card title="Packages" icon="box" href="/concepts/packages">
+    Learn about package structure and metadata
+  </Card>
+</CardGroup>

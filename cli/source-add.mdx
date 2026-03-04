@@ -1,0 +1,154 @@
+---
+title: winget source add
+description: Adds a new package source
+---
+
+The `source add` command adds a new package source to WinGet's configuration.
+
+## Syntax
+
+```bash
+winget source add --name <name> [options]
+```
+
+## Required Options
+
+<ParamField path="-n, --name" type="string" required>
+  Name for the source (must be unique)
+</ParamField>
+
+## Source Configuration
+
+<ParamField path="-a, --arg" type="string">
+  Source URL or path. Required for most source types.
+</ParamField>
+
+<ParamField path="-t, --type" type="string">
+  Source type: `Microsoft.PreIndexed.Package` (default), `Microsoft.Rest`, `Microsoft.PreIndexed.Zip`
+</ParamField>
+
+<ParamField path="--trust-level" type="string">
+  Trust level: `None` (default) or `Trusted`
+</ParamField>
+
+<ParamField path="--explicit" type="flag">
+  Mark source as explicit (won't be used in default searches)
+</ParamField>
+
+<ParamField path="-p, --priority" type="number">
+  Source priority (lower number = higher priority). Default: 0
+</ParamField>
+
+## Authentication
+
+<ParamField path="--header" type="string">
+  Custom HTTP header for authentication (format: "Name: Value")
+</ParamField>
+
+<ParamField path="--accept-source-agreements" type="flag">
+  Accept source agreements without prompting
+</ParamField>
+
+## Examples
+
+Add a basic custom source:
+```bash
+winget source add --name Contoso --arg https://packages.contoso.com/manifest --type Microsoft.PreIndexed.Package
+```
+
+Add source with authentication:
+```bash
+winget source add --name PrivateSource --arg https://private.company.com --header "Authorization: Bearer eyJ0..."
+```
+
+Add trusted source:
+```bash
+winget source add --name TrustedSource --arg https://trusted.example.com --trust-level Trusted
+```
+
+Add explicit source (opt-in only):
+```bash
+winget source add --name ExplicitSource --arg https://explicit.example.com --explicit
+```
+
+Add source with priority:
+```bash
+winget source add --name HighPriority --arg https://priority.example.com --priority 1
+```
+
+Add local source from ZIP:
+```bash
+winget source add --name LocalSource --arg C:\Sources\index.zip --type Microsoft.PreIndexed.Zip
+```
+
+## Source Types
+
+### Microsoft.PreIndexed.Package (Default)
+
+Standard WinGet source with pre-indexed package database.
+
+```bash
+winget source add --name MySource --arg https://example.com/packages
+```
+
+### Microsoft.Rest
+
+REST API-based source for enterprise scenarios.
+
+```bash
+winget source add --name RestSource --arg https://api.example.com --type Microsoft.Rest
+```
+
+### Microsoft.PreIndexed.Zip
+
+Offline ZIP file-based source.
+
+```bash
+winget source add --name OfflineSource --arg C:\offline\packages.zip --type Microsoft.PreIndexed.Zip
+```
+
+## Trust Levels
+
+### None (Default)
+
+Standard trust level with normal security prompts.
+
+### Trusted
+
+Marks source as trusted, which may reduce security prompts:
+
+```bash
+winget source add --name TrustedCorpSource --arg https://corp.example.com --trust-level Trusted
+```
+
+## Explicit Sources
+
+Explicit sources are not searched by default. Users must specify them with `--source`:
+
+```bash
+winget source add --name Beta --arg https://beta.example.com --explicit
+winget install Package --source Beta
+```
+
+## Priority
+
+Control search order with priority. Lower numbers = higher priority:
+
+```bash
+winget source add --name Primary --arg https://primary.example.com --priority 1
+winget source add --name Secondary --arg https://secondary.example.com --priority 2
+```
+
+## Exit Codes
+
+- `0` - Success
+- `0x8A150015` - Source already exists
+- `0x80070005` - Access denied (requires administrator)
+
+<Note>
+Adding sources requires administrator privileges.
+</Note>
+
+<Warning>
+Only add sources from trusted providers. Malicious sources could deliver harmful software.
+</Warning>

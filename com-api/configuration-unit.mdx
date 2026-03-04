@@ -1,0 +1,729 @@
+---
+title: 'ConfigurationUnit'
+description: 'Individual configuration units that define system state'
+---
+
+## Overview
+
+`ConfigurationUnit` represents a single unit of configuration - the smallest actionable configuration element. Each unit describes a specific aspect of system configuration, such as installing a package, setting a registry key, or configuring a service.
+
+## Class Definition
+
+```csharp
+runtimeclass ConfigurationUnit
+{
+    ConfigurationUnit();
+    
+    // Identification
+    String Type;
+    Guid InstanceIdentifier { get; };
+    String Identifier;
+    
+    // Behavior
+    ConfigurationUnitIntent Intent;
+    IVector<String> Dependencies;
+    Boolean IsActive;
+    
+    // Data
+    ValueSet Metadata;
+    ValueSet Settings;
+    
+    // Details
+    IConfigurationUnitProcessorDetails Details { get; };
+    
+    // State
+    ConfigurationUnitState State { get; };
+    IConfigurationUnitResultInformation ResultInformation { get; };
+    
+    // Grouping
+    Boolean IsGroup;
+    IVector<ConfigurationUnit> Units;
+    
+    // Environment
+    ConfigurationEnvironment Environment { get; };
+    
+    // Operations
+    ConfigurationUnit Copy();
+}
+```
+
+## Properties
+
+### Type
+
+<ParamField path="Type" type="String" required>
+  The type of configuration unit (e.g., "Microsoft.WinGet.DSC/WinGetPackage").
+</ParamField>
+
+The Type identifies which DSC resource or configuration handler processes this unit.
+
+<CodeGroup>
+```csharp C#
+var unit = new ConfigurationUnit()
+{
+    Type = "Microsoft.WinGet.DSC/WinGetPackage",
+    Identifier = "installVSCode",
+    Intent = ConfigurationUnitIntent.Apply
+};
+
+unit.Settings["Id"] = "Microsoft.VisualStudioCode";
+unit.Settings["Source"] = "winget";
+```
+
+```cpp C++
+ConfigurationUnit unit;
+unit.Type(L"Microsoft.WinGet.DSC/WinGetPackage");
+unit.Identifier(L"installVSCode");
+unit.Intent(ConfigurationUnitIntent::Apply);
+
+unit.Settings().Insert(L"Id", box_value(L"Microsoft.VisualStudioCode"));
+unit.Settings().Insert(L"Source", box_value(L"winget"));
+```
+</CodeGroup>
+
+### Identifier
+
+<ParamField path="Identifier" type="String">
+  Unique identifier for this unit within the configuration set.
+</ParamField>
+
+Used by other units to reference this unit in their `Dependencies`.
+
+<CodeGroup>
+```csharp C#
+var unit1 = new ConfigurationUnit()
+{
+    Type = "Microsoft.WinGet.DSC/WinGetPackage",
+    Identifier = "installGit"
+};
+
+var unit2 = new ConfigurationUnit()
+{
+    Type = "PSDscResources/Environment",
+    Identifier = "setGitPath"
+};
+
+// unit2 depends on unit1
+unit2.Dependencies.Add("installGit");
+```
+
+```cpp C++
+ConfigurationUnit unit1;
+unit1.Type(L"Microsoft.WinGet.DSC/WinGetPackage");
+unit1.Identifier(L"installGit");
+
+ConfigurationUnit unit2;
+unit2.Type(L"PSDscResources/Environment");
+unit2.Identifier(L"setGitPath");
+unit2.Dependencies().Append(L"installGit");
+```
+</CodeGroup>
+
+### Intent
+
+<ParamField path="Intent" type="ConfigurationUnitIntent" required>
+  Defines how the unit is used within the configuration system.
+</ParamField>
+
+**ConfigurationUnitIntent values:**
+- `Assert` - Only test the current state (don't modify)
+- `Inform` - Only get the current state
+- `Apply` - Test, get, and set the desired state
+
+<CodeGroup>
+```csharp C#
+// Apply intent: will modify system
+var applyUnit = new ConfigurationUnit()
+{
+    Type = "Microsoft.WinGet.DSC/WinGetPackage",
+    Intent = ConfigurationUnitIntent.Apply
+};
+applyUnit.Settings["Id"] = "Microsoft.PowerToys";
+
+// Assert intent: only test (won't install)
+var assertUnit = new ConfigurationUnit()
+{
+    Type = "Microsoft.WinGet.DSC/WinGetPackage",
+    Intent = ConfigurationUnitIntent.Assert
+};
+assertUnit.Settings["Id"] = "Git.Git";
+
+// Inform intent: only get current state
+var informUnit = new ConfigurationUnit()
+{
+    Type = "PSDscResources/Registry",
+    Intent = ConfigurationUnitIntent.Inform
+};
+informUnit.Settings["Key"] = @"HKLM\Software\MyApp";
+```
+
+```cpp C++
+ConfigurationUnit applyUnit;
+applyUnit.Type(L"Microsoft.WinGet.DSC/WinGetPackage");
+applyUnit.Intent(ConfigurationUnitIntent::Apply);
+applyUnit.Settings().Insert(L"Id", box_value(L"Microsoft.PowerToys"));
+
+ConfigurationUnit assertUnit;
+assertUnit.Type(L"Microsoft.WinGet.DSC/WinGetPackage");
+assertUnit.Intent(ConfigurationUnitIntent::Assert);
+assertUnit.Settings().Insert(L"Id", box_value(L"Git.Git"));
+```
+</CodeGroup>
+
+### Dependencies
+
+<ParamField path="Dependencies" type="IVector<String>">
+  Identifiers of configuration units that this unit depends on.
+</ParamField>
+
+Dependencies are processed before this unit.
+
+<CodeGroup>
+```csharp C#
+var unit = new ConfigurationUnit()
+{
+    Type = "PSDscResources/Script",
+    Identifier = "setupApp"
+};
+
+// This unit depends on multiple other units
+unit.Dependencies.Add("installGit");
+unit.Dependencies.Add("installNode");
+unit.Dependencies.Add("installVSCode");
+
+unit.Settings["GetScript"] = "return @{ Result = 'Ready' }";
+unit.Settings["SetScript"] = "# Setup application";
+unit.Settings["TestScript"] = "return $false";
+```
+
+```cpp C++
+ConfigurationUnit unit;
+unit.Type(L"PSDscResources/Script");
+unit.Identifier(L"setupApp");
+
+unit.Dependencies().Append(L"installGit");
+unit.Dependencies().Append(L"installNode");
+unit.Dependencies().Append(L"installVSCode");
+```
+</CodeGroup>
+
+### Settings
+
+<ParamField path="Settings" type="ValueSet" required>
+  Configuration unit-specific settings.
+</ParamField>
+
+Settings define the desired state for this configuration unit. The structure depends on the unit Type.
+
+<CodeGroup>
+```csharp C#
+// WinGet package settings
+var packageUnit = new ConfigurationUnit()
+{
+    Type = "Microsoft.WinGet.DSC/WinGetPackage"
+};
+
+packageUnit.Settings["Id"] = "Microsoft.PowerToys";
+packageUnit.Settings["Source"] = "winget";
+packageUnit.Settings["Version"] = "0.75.0";
+
+// Registry settings
+var registryUnit = new ConfigurationUnit()
+{
+    Type = "PSDscResources/Registry"
+};
+
+registryUnit.Settings["Key"] = @"HKCU\Software\MyApp";
+registryUnit.Settings["ValueName"] = "InstallPath";
+registryUnit.Settings["ValueData"] = @"C:\Program Files\MyApp";
+registryUnit.Settings["ValueType"] = "String";
+registryUnit.Settings["Ensure"] = "Present";
+
+// File settings
+var fileUnit = new ConfigurationUnit()
+{
+    Type = "PSDscResources/File"
+};
+
+fileUnit.Settings["DestinationPath"] = @"C:\Configs\app.config";
+fileUnit.Settings["Contents"] = "setting1=value1\nsetting2=value2";
+fileUnit.Settings["Ensure"] = "Present";
+```
+
+```cpp C++
+using namespace Windows::Foundation::Collections;
+
+ConfigurationUnit packageUnit;
+packageUnit.Type(L"Microsoft.WinGet.DSC/WinGetPackage");
+
+packageUnit.Settings().Insert(L"Id", box_value(L"Microsoft.PowerToys"));
+packageUnit.Settings().Insert(L"Source", box_value(L"winget"));
+
+ConfigurationUnit registryUnit;
+registryUnit.Type(L"PSDscResources/Registry");
+registryUnit.Settings().Insert(L"Key", box_value(LR"(HKCU\Software\MyApp)"));
+registryUnit.Settings().Insert(L"ValueName", box_value(L"InstallPath"));
+registryUnit.Settings().Insert(L"ValueData", box_value(LR"(C:\Program Files\MyApp)"));
+```
+</CodeGroup>
+
+### Metadata
+
+<ParamField path="Metadata" type="ValueSet">
+  Additional metadata about the configuration unit.
+</ParamField>
+
+<CodeGroup>
+```csharp C#
+var unit = new ConfigurationUnit()
+{
+    Type = "Microsoft.WinGet.DSC/WinGetPackage"
+};
+
+// Add metadata
+unit.Metadata["description"] = "Install Visual Studio Code";
+unit.Metadata["module"] = "Microsoft.WinGet.DSC";
+unit.Metadata["version"] = "1.0";
+```
+
+```cpp C++
+ConfigurationUnit unit;
+unit.Type(L"Microsoft.WinGet.DSC/WinGetPackage");
+
+unit.Metadata().Insert(L"description", 
+    box_value(L"Install Visual Studio Code"));
+unit.Metadata().Insert(L"module", box_value(L"Microsoft.WinGet.DSC"));
+```
+</CodeGroup>
+
+### State
+
+<ParamField path="State" type="ConfigurationUnitState" readonly>
+  Current state of the configuration unit.
+</ParamField>
+
+**ConfigurationUnitState values:**
+- `Unknown` - State unknown (not applied)
+- `Pending` - Queued but not started
+- `InProgress` - Currently being applied
+- `Completed` - Application completed
+- `Skipped` - Skipped due to external factors
+
+<CodeGroup>
+```csharp C#
+foreach (var unit in configSet.Units)
+{
+    Console.WriteLine($"{unit.Type}: {unit.State}");
+    
+    if (unit.State == ConfigurationUnitState.Completed)
+    {
+        var result = unit.ResultInformation;
+        if (result.ResultCode == 0)
+        {
+            Console.WriteLine("  Success");
+        }
+        else
+        {
+            Console.WriteLine($"  Failed: {result.Description}");
+        }
+    }
+    else if (unit.State == ConfigurationUnitState.Skipped)
+    {
+        Console.WriteLine($"  Skipped: {unit.ResultInformation.Description}");
+    }
+}
+```
+
+```cpp C++
+for (auto const& unit : configSet.Units())
+{
+    std::wcout << unit.Type().c_str() << L": " 
+              << static_cast<int>(unit.State()) << std::endl;
+    
+    if (unit.State() == ConfigurationUnitState::Completed)
+    {
+        auto result = unit.ResultInformation();
+        if (result.ResultCode() == 0)
+        {
+            std::wcout << L"  Success" << std::endl;
+        }
+    }
+}
+```
+</CodeGroup>
+
+### IsActive
+
+<ParamField path="IsActive" type="Boolean" default="true">
+  Controls whether this unit is processed when the set is applied.
+</ParamField>
+
+<CodeGroup>
+```csharp C#
+// Disable a unit temporarily
+var unit = configSet.Units.First(u => u.Identifier == "optionalFeature");
+unit.IsActive = false;
+
+// This unit will be skipped during apply
+var result = await processor.ApplySetAsync(configSet, ApplyConfigurationSetFlags.None);
+```
+
+```cpp C++
+for (auto const& unit : configSet.Units())
+{
+    if (unit.Identifier() == L"optionalFeature")
+    {
+        unit.IsActive(false);
+    }
+}
+```
+</CodeGroup>
+
+### Details
+
+<ParamField path="Details" type="IConfigurationUnitProcessorDetails" readonly>
+  Detailed information about the configuration unit processor.
+</ParamField>
+
+Details are populated by calling `ConfigurationProcessor.GetSetDetailsAsync()` or `GetUnitDetailsAsync()`.
+
+<CodeGroup>
+```csharp C#
+// Get details for a unit
+var detailsResult = await processor.GetUnitDetailsAsync(
+    unit,
+    ConfigurationUnitDetailFlags.Load
+);
+
+if (detailsResult.Details != null)
+{
+    var details = detailsResult.Details;
+    
+    Console.WriteLine($"Unit Type: {details.UnitType}");
+    Console.WriteLine($"Description: {details.UnitDescription}");
+    Console.WriteLine($"Module: {details.ModuleName}");
+    Console.WriteLine($"Version: {details.Version}");
+    Console.WriteLine($"Author: {details.Author}");
+    Console.WriteLine($"Publisher: {details.Publisher}");
+    
+    if (details.UnitDocumentationUri != null)
+    {
+        Console.WriteLine($"Documentation: {details.UnitDocumentationUri}");
+    }
+    
+    Console.WriteLine("\nSettings:");
+    foreach (var setting in details.Settings)
+    {
+        Console.WriteLine($"  {setting.Identifier}:");
+        Console.WriteLine($"    Type: {setting.Type}");
+        Console.WriteLine($"    Description: {setting.Description}");
+        Console.WriteLine($"    Required: {setting.IsRequired}");
+        Console.WriteLine($"    Is Key: {setting.IsKey}");
+    }
+}
+```
+
+```cpp C++
+auto detailsResult = co_await processor.GetUnitDetailsAsync(
+    unit,
+    ConfigurationUnitDetailFlags::Load
+);
+
+if (detailsResult.Details())
+{
+    auto details = detailsResult.Details();
+    
+    std::wcout << L"Unit Type: " << details.UnitType().c_str() << std::endl;
+    std::wcout << L"Description: " << details.UnitDescription().c_str() 
+              << std::endl;
+    std::wcout << L"Module: " << details.ModuleName().c_str() << std::endl;
+    std::wcout << L"Version: " << details.Version().c_str() << std::endl;
+}
+```
+</CodeGroup>
+
+### IsGroup and Units
+
+<ParamField path="IsGroup" type="Boolean" default="false">
+  Indicates if this unit is a group containing child units.
+</ParamField>
+
+<ParamField path="Units" type="IVector<ConfigurationUnit>">
+  Child units when IsGroup is true.
+</ParamField>
+
+<CodeGroup>
+```csharp C#
+// Create a group unit
+var group = new ConfigurationUnit()
+{
+    Type = "MyModule/Group",
+    Identifier = "devTools",
+    IsGroup = true
+};
+
+// Add child units
+group.Units.Add(new ConfigurationUnit()
+{
+    Type = "Microsoft.WinGet.DSC/WinGetPackage",
+    Settings = new ValueSet
+    {
+        ["Id"] = "Git.Git"
+    }
+});
+
+group.Units.Add(new ConfigurationUnit()
+{
+    Type = "Microsoft.WinGet.DSC/WinGetPackage",
+    Settings = new ValueSet
+    {
+        ["Id"] = "Microsoft.VisualStudioCode"
+    }
+});
+
+configSet.Units.Add(group);
+```
+
+```cpp C++
+ConfigurationUnit group;
+group.Type(L"MyModule/Group");
+group.Identifier(L"devTools");
+group.IsGroup(true);
+
+ConfigurationUnit child1;
+child1.Type(L"Microsoft.WinGet.DSC/WinGetPackage");
+child1.Settings().Insert(L"Id", box_value(L"Git.Git"));
+
+group.Units().Append(child1);
+```
+</CodeGroup>
+
+### Environment
+
+<ParamField path="Environment" type="ConfigurationEnvironment">
+  Environment settings for processing this unit.
+</ParamField>
+
+<CodeGroup>
+```csharp C#
+var unit = new ConfigurationUnit()
+{
+    Type = "PSDscResources/Registry"
+};
+
+// Require elevated privileges
+unit.Environment = new ConfigurationEnvironment()
+{
+    Context = SecurityContext.Elevated,
+    ProcessorIdentifier = "pwsh"
+};
+
+unit.Settings["Key"] = @"HKLM\Software\MyApp";
+unit.Settings["ValueName"] = "InstallPath";
+unit.Settings["ValueData"] = @"C:\Program Files\MyApp";
+```
+
+```cpp C++
+ConfigurationUnit unit;
+unit.Type(L"PSDscResources/Registry");
+
+ConfigurationEnvironment env;
+env.Context(SecurityContext::Elevated);
+env.ProcessorIdentifier(L"pwsh");
+
+unit.Environment(env);
+```
+</CodeGroup>
+
+## Methods
+
+### Copy()
+
+Creates a copy of the configuration unit.
+
+<ResponseField name="Returns" type="ConfigurationUnit">
+  New configuration unit with copied values
+</ResponseField>
+
+<Note>
+  The copy has a new InstanceIdentifier, empty Identifier, and default State. Settings, Metadata, and Dependencies are copied to new containers.
+</Note>
+
+<CodeGroup>
+```csharp C#
+var original = new ConfigurationUnit()
+{
+    Type = "Microsoft.WinGet.DSC/WinGetPackage",
+    Identifier = "installGit",
+    Intent = ConfigurationUnitIntent.Apply
+};
+
+original.Settings["Id"] = "Git.Git";
+original.Metadata["description"] = "Install Git";
+
+var copy = original.Copy();
+
+// Copy has new instance ID and empty identifier
+Console.WriteLine($"Original ID: {original.InstanceIdentifier}");
+Console.WriteLine($"Copy ID: {copy.InstanceIdentifier}");
+Console.WriteLine($"Copy Identifier: '{copy.Identifier}'"); // Empty
+
+// Settings and metadata are copied
+Console.WriteLine($"Copy Settings Id: {copy.Settings["Id"]}");
+Console.WriteLine($"Copy Metadata: {copy.Metadata["description"]}");
+```
+
+```cpp C++
+ConfigurationUnit original;
+original.Type(L"Microsoft.WinGet.DSC/WinGetPackage");
+original.Identifier(L"installGit");
+original.Settings().Insert(L"Id", box_value(L"Git.Git"));
+
+auto copy = original.Copy();
+
+// Copy has new instance ID
+std::wcout << L"Original ID: " << winrt::to_hstring(original.InstanceIdentifier()) 
+          << std::endl;
+std::wcout << L"Copy ID: " << winrt::to_hstring(copy.InstanceIdentifier()) 
+          << std::endl;
+```
+</CodeGroup>
+
+## Common Configuration Unit Types
+
+### Microsoft.WinGet.DSC/WinGetPackage
+
+Install, upgrade, or uninstall packages using WinGet.
+
+<CodeGroup>
+```csharp C#
+var unit = new ConfigurationUnit()
+{
+    Type = "Microsoft.WinGet.DSC/WinGetPackage",
+    Intent = ConfigurationUnitIntent.Apply
+};
+
+unit.Settings["Id"] = "Microsoft.PowerToys";
+unit.Settings["Source"] = "winget";
+unit.Settings["Version"] = "0.75.0"; // Optional: specific version
+unit.Settings["Ensure"] = "Present"; // or "Absent" to uninstall
+```
+
+```cpp C++
+ConfigurationUnit unit;
+unit.Type(L"Microsoft.WinGet.DSC/WinGetPackage");
+unit.Intent(ConfigurationUnitIntent::Apply);
+
+unit.Settings().Insert(L"Id", box_value(L"Microsoft.PowerToys"));
+unit.Settings().Insert(L"Source", box_value(L"winget"));
+unit.Settings().Insert(L"Ensure", box_value(L"Present"));
+```
+</CodeGroup>
+
+### PSDscResources/Registry
+
+Manage Windows registry keys and values.
+
+<CodeGroup>
+```csharp C#
+var unit = new ConfigurationUnit()
+{
+    Type = "PSDscResources/Registry",
+    Intent = ConfigurationUnitIntent.Apply
+};
+
+unit.Settings["Key"] = @"HKCU\Software\MyApp";
+unit.Settings["ValueName"] = "Theme";
+unit.Settings["ValueData"] = "Dark";
+unit.Settings["ValueType"] = "String";
+unit.Settings["Ensure"] = "Present";
+```
+
+```cpp C++
+ConfigurationUnit unit;
+unit.Type(L"PSDscResources/Registry");
+unit.Intent(ConfigurationUnitIntent::Apply);
+
+unit.Settings().Insert(L"Key", box_value(LR"(HKCU\Software\MyApp)"));
+unit.Settings().Insert(L"ValueName", box_value(L"Theme"));
+unit.Settings().Insert(L"ValueData", box_value(L"Dark"));
+unit.Settings().Insert(L"ValueType", box_value(L"String"));
+unit.Settings().Insert(L"Ensure", box_value(L"Present"));
+```
+</CodeGroup>
+
+### PSDscResources/Environment
+
+Manage environment variables.
+
+<CodeGroup>
+```csharp C#
+var unit = new ConfigurationUnit()
+{
+    Type = "PSDscResources/Environment",
+    Intent = ConfigurationUnitIntent.Apply
+};
+
+unit.Settings["Name"] = "DEV_ENV";
+unit.Settings["Value"] = "Production";
+unit.Settings["Ensure"] = "Present";
+unit.Settings["Path"] = false; // Not a PATH variable
+unit.Settings["Target"] = new[] { "Process", "User" };
+```
+
+```cpp C++
+ConfigurationUnit unit;
+unit.Type(L"PSDscResources/Environment");
+unit.Intent(ConfigurationUnitIntent::Apply);
+
+unit.Settings().Insert(L"Name", box_value(L"DEV_ENV"));
+unit.Settings().Insert(L"Value", box_value(L"Production"));
+unit.Settings().Insert(L"Ensure", box_value(L"Present"));
+```
+</CodeGroup>
+
+### PSDscResources/Script
+
+Execute custom PowerShell scripts.
+
+<CodeGroup>
+```csharp C#
+var unit = new ConfigurationUnit()
+{
+    Type = "PSDscResources/Script",
+    Intent = ConfigurationUnitIntent.Apply
+};
+
+unit.Settings["GetScript"] = @"
+    return @{ Result = (Test-Path 'C:\MyApp') }
+";
+
+unit.Settings["TestScript"] = @"
+    return (Test-Path 'C:\MyApp')
+";
+
+unit.Settings["SetScript"] = @"
+    New-Item -Path 'C:\MyApp' -ItemType Directory -Force
+";
+```
+
+```cpp C++
+ConfigurationUnit unit;
+unit.Type(L"PSDscResources/Script");
+unit.Intent(ConfigurationUnitIntent::Apply);
+
+unit.Settings().Insert(L"GetScript", 
+    box_value(LR"(return @{ Result = (Test-Path 'C:\MyApp') })"));
+unit.Settings().Insert(L"TestScript", 
+    box_value(LR"(return (Test-Path 'C:\MyApp'))"));
+unit.Settings().Insert(L"SetScript", 
+    box_value(LR"(New-Item -Path 'C:\MyApp' -ItemType Directory -Force)"));
+```
+</CodeGroup>
+
+## Related Types
+
+- [ConfigurationSet](/com-api/configuration-set) - Container for configuration units
+- [ConfigurationProcessor](/com-api/configuration-processor) - Apply and test units
+- [Events & Progress](/com-api/events-progress) - Track unit progress
+- [Error Handling](/com-api/error-handling) - Handle unit errors

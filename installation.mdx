@@ -1,0 +1,358 @@
+---
+title: Installing WinGet
+description: Step-by-step guide to installing the Windows Package Manager on Windows 10 and Windows 11
+---
+
+# Installing WinGet
+
+This guide covers all methods for installing the Windows Package Manager client on your Windows system.
+
+## Prerequisites
+
+<Note>
+WinGet requires **Windows 10 1809 (build 17763)** or later. Check your Windows version before proceeding.
+</Note>
+
+### Check Your Windows Version
+
+<Steps>
+  <Step title="Open Settings">
+    Press `Win + I` or navigate to Start → Settings
+  </Step>
+  <Step title="Navigate to System Information">
+    Go to System → About
+  </Step>
+  <Step title="Verify Version">
+    Check that your Windows version is 1809 or later (build 17763+)
+  </Step>
+</Steps>
+
+[See which version of Windows 10 you have](https://support.microsoft.com/windows/see-which-version-of-windows-10-you-have-12d35019-4da9-0cb1-ba47-f8b031b712ad)
+
+<Warning>
+**Windows Server Compatibility**
+
+- Windows Server 2019 is **not supported** (Microsoft Store unavailable)
+- Windows Server 2022 support is **experimental** and requires manual dependency installation
+</Warning>
+
+## Installation Methods
+
+### Method 1: Microsoft Store (Recommended)
+
+The easiest and recommended way to install WinGet is through the Microsoft Store.
+
+<Steps>
+  <Step title="Open Microsoft Store">
+    Launch the Microsoft Store app from your Start menu
+  </Step>
+  <Step title="Search for App Installer">
+    Search for "App Installer" or visit the direct link:
+    
+    [App Installer on Microsoft Store](https://apps.microsoft.com/detail/9nblggh4nns1)
+  </Step>
+  <Step title="Install or Update">
+    Click "Get" or "Update" to install/update App Installer
+  </Step>
+  <Step title="Verify Installation">
+    Open a new terminal and run:
+    ```bash
+    winget --version
+    ```
+  </Step>
+</Steps>
+
+<Note>
+WinGet is distributed within the App Installer package. Installing or updating App Installer will give you the latest stable version of WinGet.
+</Note>
+
+### Method 2: Manual Installation from GitHub
+
+Download and install WinGet directly from the GitHub releases page.
+
+<Steps>
+  <Step title="Download the Package">
+    Visit the [WinGet Releases page](https://github.com/microsoft/winget-cli/releases)
+    
+    Download the latest `.msixbundle` file (e.g., `Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle`)
+  </Step>
+  <Step title="Install Dependencies (if needed)">
+    On older Windows 10 builds, you may need the VC++ v14 Desktop Framework Package:
+    
+    [Download VC++ v14 Desktop Framework](https://docs.microsoft.com/troubleshoot/cpp/c-runtime-packages-desktop-bridge#how-to-install-and-update-desktop-framework-packages)
+    
+    This is only necessary if you get an error about missing framework packages.
+  </Step>
+  <Step title="Install the Package">
+    Double-click the downloaded `.msixbundle` file and follow the installation prompts
+  </Step>
+  <Step title="Verify Installation">
+    Open a new terminal and run:
+    ```bash
+    winget --version
+    ```
+  </Step>
+</Steps>
+
+<Warning>
+Manually installing from GitHub will **not** enable automatic updates from the Microsoft Store unless you join the Windows Package Manager Insider program.
+</Warning>
+
+### Method 3: Windows Package Manager Insider Program
+
+Get early access to preview features and updates.
+
+<Steps>
+  <Step title="Join the Insider Program">
+    Sign up at [aka.ms/winget-InsiderProgram](http://aka.ms/winget-InsiderProgram)
+  </Step>
+  <Step title="Wait for Confirmation">
+    The approval process requires manual steps. Wait a few days after receiving your email notification.
+  </Step>
+  <Step title="Receive Updates">
+    Once approved, you'll automatically receive pre-release builds through the Microsoft Store
+  </Step>
+  <Step title="Check for Experimental Features">
+    Verify you're on the preview build:
+    ```bash
+    winget features
+    ```
+  </Step>
+</Steps>
+
+<Note>
+Insider program members receive both stable and pre-release updates. Only the Windows Insider DEV channel continues receiving all pre-release builds after v1.0.
+</Note>
+
+### Method 4: PowerShell Module
+
+Use the Microsoft.WinGet.Client PowerShell module to install or repair WinGet.
+
+```powershell
+# Install the PowerShell module
+Install-Module -Name Microsoft.WinGet.Client
+
+# Repair or update WinGet
+Repair-WinGetPackageManager
+
+# Install pre-release versions
+Repair-WinGetPackageManager -IncludePrerelease
+```
+
+[Microsoft.WinGet.Client on PowerShell Gallery](https://www.powershellgallery.com/packages/Microsoft.WinGet.Client/)
+
+### Method 5: Windows Insider Builds
+
+If you're on the Windows Insider program, WinGet preview builds are included automatically:
+
+- Install a [Windows 10 or Windows 11 Insider](https://insider.windows.com/) build
+- WinGet will be included with the latest App Installer
+
+### Method 6: Machine-Wide Provisioning
+
+Provision WinGet for all users on a machine (requires administrator privileges).
+
+<Steps>
+  <Step title="Download Required Packages">
+    Download from the [WinGet Releases page](https://github.com/microsoft/winget-cli/releases):
+    - Latest `.msixbundle` file
+    - Corresponding license file
+    - [Microsoft.VCLibs desktop framework package](https://docs.microsoft.com/troubleshoot/cpp/c-runtime-packages-desktop-bridge)
+  </Step>
+  <Step title="Run PowerShell Command">
+    Open PowerShell as Administrator and run:
+    
+    ```powershell
+    Add-AppxProvisionedPackage -Online `
+      -PackagePath "C:\Path\To\Microsoft.DesktopAppInstaller.msixbundle" `
+      -LicensePath "C:\Path\To\License.xml" `
+      -DependencyPackagePath "C:\Path\To\Microsoft.VCLibs.x64.Desktop.appx"
+    ```
+  </Step>
+  <Step title="User Login">
+    Users need to log into their Windows account for the package to register
+  </Step>
+</Steps>
+
+### Method 7: Build from Source
+
+For developers who want to build WinGet themselves.
+
+<Steps>
+  <Step title="Check Prerequisites">
+    Ensure you have:
+    - Windows 10 1809 (17763) or later
+    - [Developer Mode enabled](https://docs.microsoft.com/windows/uwp/get-started/enable-your-device-for-development)
+    - [Visual Studio 2022](https://visualstudio.microsoft.com/downloads/)
+    - Required workloads:
+      - .NET Desktop Development
+      - Desktop Development with C++
+      - Universal Windows Platform Development
+    - [Windows SDK 10.0.26100](https://developer.microsoft.com/windows/downloads/sdk-archive/)
+    - [Microsoft Visual Studio Installer Projects extension](https://marketplace.visualstudio.com/items?itemName=VisualStudioClient.MicrosoftVisualStudio2022InstallerProjects)
+  </Step>
+  <Step title="Clone the Repository">
+    ```bash
+    git clone https://github.com/microsoft/winget-cli.git
+    cd winget-cli
+    ```
+  </Step>
+  <Step title="Configure Your System">
+    Run from the project root:
+    
+    ```bash
+    # For VS Community
+    winget configure .config/configuration.winget
+    
+    # For VS Professional
+    winget configure .config/configuration.vsProfessional.winget
+    
+    # For VS Enterprise
+    winget configure .config/configuration.vsEnterprise.winget
+    ```
+  </Step>
+  <Step title="Setup vcpkg">
+    Run from Developer Command Prompt or Developer PowerShell for VS 2022:
+    
+    ```bash
+    vcpkg integrate install
+    ```
+    
+    This is a one-time setup step.
+  </Step>
+  <Step title="Build the Solution">
+    Open `src\AppInstallerCLI.sln` in Visual Studio and build the solution
+  </Step>
+  <Step title="Deploy and Run">
+    - From Visual Studio: Build → Deploy Solution
+    - Run from command line using `wingetdev`
+  </Step>
+</Steps>
+
+<Warning>
+Self-built clients are functional but not officially supported. Telemetry is disabled in self-built versions. See [Building from Source](/advanced/building-from-source) for complete details.
+</Warning>
+
+## Verifying Your Installation
+
+After installation, verify WinGet is working correctly:
+
+<CodeGroup>
+```bash Check Version
+winget --version
+```
+
+```bash View System Info
+winget --info
+```
+
+```bash Test Basic Functionality
+winget search vscode
+```
+</CodeGroup>
+
+Expected output from `winget --info`:
+- Windows Package Manager version
+- Windows version
+- Installed package sources
+- Group policy settings (if any)
+
+## Troubleshooting Installation
+
+### WinGet Command Not Found
+
+If you see `'winget' is not recognized as an internal or external command`:
+
+<Steps>
+  <Step title="Verify App Installer Version">
+    Check that App Installer version is greater than 1.11.11451:
+    
+    ```powershell
+    Get-AppxPackage microsoft.desktopappinstaller
+    ```
+  </Step>
+  <Step title="Enable App Execution Alias">
+    - Go to Settings → Apps → App execution aliases
+    - Enable the toggle for "App Installer (winget)"
+  </Step>
+  <Step title="Check PATH Environment Variable">
+    Add to PATH if missing:
+    
+    `%USERPROFILE%\AppData\Local\Microsoft\WindowsApps`
+    
+    Test with:
+    ```cmd
+    %LOCALAPPDATA%\Microsoft\WindowsApps\winget --version
+    ```
+  </Step>
+  <Step title="Re-register Package (if needed)">
+    ```powershell
+    # Get package full name
+    Get-AppxPackage Microsoft.DesktopAppInstaller | Select Name, PackageFullName
+    
+    # Re-register (replace {PackageFullName})
+    Add-AppxPackage -register "C:\Program Files\WindowsApps\{PackageFullName}\appxmanifest.xml" -DisableDevelopmentMode
+    
+    # Toggle App Execution Alias again
+    ```
+  </Step>
+</Steps>
+
+### No Output When Running WinGet
+
+If WinGet exits with no message, you may be using a retired CDN:
+
+```bash
+# Check your version
+winget --info
+
+# If version is lower than 1.6.3482, update using:
+# Option 1: Microsoft Store - Update App Installer
+# Option 2: Download from https://aka.ms/getwinget
+# Option 3: Install from GitHub releases
+
+# After updating, force a source update
+winget source update
+```
+
+### Missing Framework Packages
+
+If you encounter errors about missing framework packages:
+
+1. Install [VC++ v14 Desktop Framework Package](https://docs.microsoft.com/troubleshoot/cpp/c-runtime-packages-desktop-bridge#how-to-install-and-update-desktop-framework-packages)
+2. This is typically only needed on older Windows 10 builds
+
+### Network-Related Errors
+
+**Error 0x80072efd** - Cannot connect:
+- Enable TLS 1.2
+- Flush DNS cache: `ipconfig /flushdns`
+
+**Error 0x801901a0 or 0x80d03002** - Delivery Optimization:
+- Configure WinGet to use WININET library:
+
+```bash
+winget settings
+```
+
+Add to settings.json:
+```json
+{
+  "network": {
+    "downloader": "wininet"
+  }
+}
+```
+
+For complete troubleshooting, see the [Troubleshooting Guide](/advanced/troubleshooting).
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Quick Start Guide" icon="rocket" href="/quickstart">
+    Learn basic WinGet commands and workflows
+  </Card>
+  <Card title="Configuration" icon="gear" href="/configuration/settings">
+    Customize WinGet settings and behavior
+  </Card>
+</CardGroup>

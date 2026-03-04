@@ -1,0 +1,485 @@
+---
+title: DSC Resources Reference
+description: Detailed reference for WinGet DSC resources
+---
+
+Complete reference documentation for all WinGet DSC resources.
+
+## WinGetPackage
+
+Manages the installation state of packages.
+
+### Properties
+
+<ParamField path="Id" type="string" required>
+  The package identifier. This is a key property.
+  
+  **Example:** `Microsoft.PowerToys`
+</ParamField>
+
+<ParamField path="Source" type="string">
+  The source name. This is a key property that helps uniquely identify the package.
+  
+  **Example:** `winget`
+</ParamField>
+
+<ParamField path="Version" type="string">
+  The specific version to install. If not specified, installs the latest version.
+  
+  **Example:** `0.70.0`
+</ParamField>
+
+<ParamField path="Ensure" type="enum" default="Present">
+  Whether the package should be installed or removed. Valid values:
+  - `Present` - Package should be installed
+  - `Absent` - Package should be removed
+</ParamField>
+
+<ParamField path="MatchOption" type="enum" default="EqualsCaseInsensitive">
+  How to match the package ID. Valid values:
+  - `Equals` - Exact match (case sensitive)
+  - `EqualsCaseInsensitive` - Exact match (case insensitive)
+  - `StartsWithCaseInsensitive` - ID starts with the specified value
+  - `ContainsCaseInsensitive` - ID contains the specified value
+</ParamField>
+
+<ParamField path="UseLatest" type="bool" default="false">
+  Whether to always keep the package updated to the latest version. When true, the resource will ensure updates are installed.
+</ParamField>
+
+<ParamField path="InstallMode" type="enum" default="Silent">
+  The installation mode. Valid values:
+  - `Default` - Use package's default install mode
+  - `Silent` - Silent installation
+  - `Interactive` - Interactive installation
+</ParamField>
+
+### Methods
+
+- `Get()` - Returns the current state of the package
+- `Test()` - Tests if the package is in the desired state
+- `Set()` - Ensures the package is in the desired state
+
+### Examples
+
+#### Install Package
+
+```yaml
+- resource: Microsoft.WinGet.DSC/WinGetPackage
+  directives:
+    description: Install PowerToys
+  settings:
+    id: Microsoft.PowerToys
+    source: winget
+    ensure: Present
+```
+
+#### Install Specific Version
+
+```yaml
+- resource: Microsoft.WinGet.DSC/WinGetPackage
+  settings:
+    id: Microsoft.VisualStudioCode
+    source: winget
+    version: 1.85.0
+    ensure: Present
+```
+
+#### Keep Package Updated
+
+```yaml
+- resource: Microsoft.WinGet.DSC/WinGetPackage
+  settings:
+    id: Git.Git
+    source: winget
+    useLatest: true
+    ensure: Present
+```
+
+#### Remove Package
+
+```yaml
+- resource: Microsoft.WinGet.DSC/WinGetPackage
+  settings:
+    id: UnwantedApp
+    ensure: Absent
+```
+
+---
+
+## WinGetSource
+
+Manages package sources.
+
+### Properties
+
+<ParamField path="Name" type="string" required>
+  The source name. This is a key property.
+  
+  **Example:** `company-repo`
+</ParamField>
+
+<ParamField path="Argument" type="string" required>
+  The source URL or argument.
+  
+  **Example:** `https://packages.company.com`
+</ParamField>
+
+<ParamField path="Type" type="string">
+  The source type.
+  
+  **Example:** `Microsoft.PreIndexed.Package`
+</ParamField>
+
+<ParamField path="TrustLevel" type="enum" default="Undefined">
+  The trust level for the source. Valid values:
+  - `Undefined` - No trust level specified
+  - `None` - Untrusted source
+  - `Trusted` - Trusted source
+</ParamField>
+
+<ParamField path="Explicit" type="bool">
+  Whether the source requires explicit selection. When true, the source must be explicitly specified in commands.
+</ParamField>
+
+<ParamField path="Priority" type="int">
+  The source priority. Lower numbers have higher priority.
+  
+  **Example:** `1`
+</ParamField>
+
+<ParamField path="Ensure" type="enum" default="Present">
+  Whether the source should exist or be removed. Valid values:
+  - `Present` - Source should be configured
+  - `Absent` - Source should be removed
+</ParamField>
+
+### Methods
+
+- `Get()` - Returns the current state of the source
+- `Test()` - Tests if the source is in the desired state
+- `Set()` - Ensures the source is in the desired state
+
+### Examples
+
+#### Add Source
+
+```yaml
+- resource: Microsoft.WinGet.DSC/WinGetSource
+  directives:
+    description: Add company package repository
+  settings:
+    name: company-repo
+    argument: https://packages.company.com
+    type: Microsoft.PreIndexed.Package
+    trustLevel: Trusted
+    ensure: Present
+```
+
+#### Add Source with Priority
+
+```yaml
+- resource: Microsoft.WinGet.DSC/WinGetSource
+  settings:
+    name: internal-repo
+    argument: https://internal.company.com/packages
+    priority: 1
+    ensure: Present
+```
+
+#### Remove Source
+
+```yaml
+- resource: Microsoft.WinGet.DSC/WinGetSource
+  settings:
+    name: old-repo
+    argument: https://old.example.com
+    ensure: Absent
+```
+
+---
+
+## WinGetUserSettings
+
+Manages WinGet user settings in settings.json.
+
+### Properties
+
+<ParamField path="SID" type="string" required>
+  System identifier. This is a key property. Leave empty - do not set manually.
+  
+  **Example:** `""`
+</ParamField>
+
+<ParamField path="Settings" type="hashtable" required>
+  A hashtable containing the desired settings. Settings follow the WinGet settings.json schema.
+</ParamField>
+
+<ParamField path="Action" type="enum" default="Full">
+  How to apply settings. Valid values:
+  - `Full` - Replace all settings with the specified values
+  - `Partial` - Merge specified settings with existing settings
+</ParamField>
+
+### Methods
+
+- `Get()` - Returns the current user settings
+- `Test()` - Tests if settings match the desired state
+- `Set()` - Applies the desired settings
+
+### Examples
+
+#### Configure Visual Settings
+
+```yaml
+- resource: Microsoft.WinGet.DSC/WinGetUserSettings
+  directives:
+    description: Configure WinGet visual settings
+  settings:
+    sid: ""
+    settings:
+      visual:
+        progressBar: rainbow
+      experimental:
+        experimentalCmd: true
+    action: Partial
+```
+
+#### Disable Telemetry
+
+```yaml
+- resource: Microsoft.WinGet.DSC/WinGetUserSettings
+  settings:
+    sid: ""
+    settings:
+      telemetry:
+        disable: true
+    action: Partial
+```
+
+#### Full Settings Configuration
+
+```yaml
+- resource: Microsoft.WinGet.DSC/WinGetUserSettings
+  settings:
+    sid: ""
+    settings:
+      visual:
+        progressBar: rainbow
+      telemetry:
+        disable: false
+      experimentalFeatures:
+        experimentalCmd: true
+        experimentalArg: true
+      installBehavior:
+        preferences:
+          scope: user
+    action: Full
+```
+
+---
+
+## WinGetAdminSettings
+
+Manages WinGet administrator settings. Requires administrator privileges.
+
+### Properties
+
+<ParamField path="SID" type="string" required>
+  System identifier. This is a key property. Leave empty - do not set manually.
+  
+  **Example:** `""`
+</ParamField>
+
+<ParamField path="Settings" type="hashtable" required>
+  A hashtable containing the desired admin settings. Keys are admin setting names, values are boolean.
+</ParamField>
+
+### Methods
+
+- `Get()` - Returns the current admin settings
+- `Test()` - Tests if admin settings match the desired state
+- `Set()` - Applies the desired admin settings
+
+### Examples
+
+#### Enable Local Manifests
+
+```yaml
+- resource: Microsoft.WinGet.DSC/WinGetAdminSettings
+  directives:
+    description: Enable local manifest files
+  settings:
+    sid: ""
+    settings:
+      LocalManifestFiles: true
+```
+
+#### Configure Multiple Admin Settings
+
+```yaml
+- resource: Microsoft.WinGet.DSC/WinGetAdminSettings
+  settings:
+    sid: ""
+    settings:
+      LocalManifestFiles: true
+      BypassCertificatePinningForMicrosoftStore: false
+      InstallerHashOverride: false
+      LocalArchiveMalwareScanOverride: false
+```
+
+---
+
+## WinGetPackageManager
+
+Ensures WinGet is installed and optionally at a specific version.
+
+### Properties
+
+<ParamField path="SID" type="string" required>
+  System identifier. This is a key property. Leave empty - do not set manually.
+  
+  **Example:** `""`
+</ParamField>
+
+<ParamField path="Version" type="string">
+  Specific version of WinGet to install.
+  
+  **Example:** `1.6.3133`
+</ParamField>
+
+<ParamField path="UseLatest" type="bool" default="false">
+  Install the latest stable version of WinGet.
+</ParamField>
+
+<ParamField path="UseLatestPreRelease" type="bool" default="false">
+  Install the latest pre-release version of WinGet. Takes precedence over UseLatest.
+</ParamField>
+
+### Methods
+
+- `Get()` - Returns the installed WinGet version
+- `Test()` - Tests if WinGet is installed at the desired version
+- `Set()` - Installs or updates WinGet to the desired version
+
+### Examples
+
+#### Ensure WinGet is Installed (Latest)
+
+```yaml
+- resource: Microsoft.WinGet.DSC/WinGetPackageManager
+  directives:
+    description: Ensure latest WinGet is installed
+  settings:
+    sid: ""
+    useLatest: true
+```
+
+#### Install Specific Version
+
+```yaml
+- resource: Microsoft.WinGet.DSC/WinGetPackageManager
+  settings:
+    sid: ""
+    version: 1.6.3133
+```
+
+#### Install Latest Pre-release
+
+```yaml
+- resource: Microsoft.WinGet.DSC/WinGetPackageManager
+  settings:
+    sid: ""
+    useLatestPreRelease: true
+```
+
+---
+
+## Complete Example Configuration
+
+Here's a complete example using all DSC resources:
+
+```yaml
+properties:
+  configurationVersion: 0.2.0
+  resources:
+    # Ensure WinGet is installed
+    - resource: Microsoft.WinGet.DSC/WinGetPackageManager
+      directives:
+        description: Ensure WinGet is at latest version
+      settings:
+        sid: ""
+        useLatest: true
+    
+    # Configure admin settings
+    - resource: Microsoft.WinGet.DSC/WinGetAdminSettings
+      directives:
+        description: Configure admin policies
+      settings:
+        sid: ""
+        settings:
+          LocalManifestFiles: true
+    
+    # Configure user settings
+    - resource: Microsoft.WinGet.DSC/WinGetUserSettings
+      directives:
+        description: Configure WinGet preferences
+      settings:
+        sid: ""
+        settings:
+          visual:
+            progressBar: rainbow
+          telemetry:
+            disable: false
+        action: Partial
+    
+    # Add custom source
+    - resource: Microsoft.WinGet.DSC/WinGetSource
+      directives:
+        description: Add company package repository
+      settings:
+        name: company-repo
+        argument: https://packages.company.com
+        type: Microsoft.PreIndexed.Package
+        trustLevel: Trusted
+        ensure: Present
+    
+    # Install development tools
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      directives:
+        description: Install Git
+      settings:
+        id: Git.Git
+        source: winget
+        useLatest: true
+    
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      directives:
+        description: Install Visual Studio Code
+      settings:
+        id: Microsoft.VisualStudioCode
+        source: winget
+        useLatest: true
+    
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      directives:
+        description: Install PowerToys
+      settings:
+        id: Microsoft.PowerToys
+        source: winget
+        version: 0.70.0
+```
+
+## Notes
+
+- All DSC resources are idempotent - safe to run multiple times
+- Admin resources (WinGetAdminSettings, WinGetSource) require administrator privileges
+- The `SID` property should be left as an empty string `""`
+- Resources can be used in YAML configuration files or PowerShell DSC configurations
+- Use `action: Partial` for WinGetUserSettings to merge with existing settings
+
+## Related Links
+
+- [DSC Overview](/powershell/dsc/overview)
+- [Configuration Overview](/powershell/configuration/overview)
+- [Getting Started](/powershell/getting-started)

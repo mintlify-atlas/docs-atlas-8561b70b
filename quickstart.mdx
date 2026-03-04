@@ -1,80 +1,297 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quick start
+description: Get started with Windows Package Manager in minutes
 ---
 
-## Get started in three steps
+Get up and running with WinGet by installing your first package and learning essential commands.
 
-Get your documentation site running locally and make your first customization.
+## Prerequisites
 
-### Step 1: Set up your local environment
+Before you begin, ensure WinGet is installed on your system. See the [Installation Guide](/installation) if you haven't installed it yet.
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+Verify WinGet is installed:
 
-### Step 2: Deploy your changes
+```bash
+winget --version
+```
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+## Your First Package Installation
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+Let's install a popular package to get familiar with WinGet.
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+<Steps>
+  <Step title="Search for a package">
+    Search for available packages using `winget search`:
 
-### Step 3: Go live
+    ```bash
+    winget search "visual studio code"
+    ```
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    This returns a list of packages matching your search term with their IDs and sources.
+  </Step>
 
-## Next steps
+  <Step title="Install the package">
+    Install a package using its ID:
 
-Now that you have your docs running, explore these key features:
+    ```bash
+    winget install Microsoft.VisualStudioCode
+    ```
 
-<CardGroup cols={2}>
+    WinGet will download and install the package automatically. You may be prompted for administrator permissions.
+  </Step>
 
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
+  <Step title="Verify installation">
+    Check that the package was installed successfully:
 
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
+    ```bash
+    winget list "visual studio code"
+    ```
 
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
+    This shows all installed packages matching the search term.
+  </Step>
+</Steps>
 
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
+## Essential Commands
 
-</CardGroup>
+Here are the most commonly used WinGet commands to get you started:
+
+### Search for Packages
+
+Find packages in the WinGet repository:
+
+```bash
+# Search by name
+winget search firefox
+
+# Search with filters
+winget search --name "Visual Studio" --source winget
+```
+
+### Install Packages
+
+Install packages by ID or name:
+
+```bash
+# Install by exact ID
+winget install Mozilla.Firefox
+
+# Install specific version
+winget install Microsoft.PowerShell --version 7.4.0
+
+# Install with custom location
+winget install Git.Git --location "C:\Tools\Git"
+```
+
+### List Installed Packages
+
+View packages installed on your system:
+
+```bash
+# List all installed packages
+winget list
+
+# Search installed packages
+winget list firefox
+
+# Show packages with available upgrades
+winget upgrade
+```
+
+### Upgrade Packages
+
+Keep your software up to date:
+
+```bash
+# Upgrade all packages
+winget upgrade --all
+
+# Upgrade specific package
+winget upgrade Microsoft.PowerShell
+
+# Preview upgrades without installing
+winget upgrade --all --include-unknown
+```
+
+### Uninstall Packages
+
+Remove packages you no longer need:
+
+```bash
+# Uninstall by ID
+winget uninstall Mozilla.Firefox
+
+# Uninstall interactively
+winget uninstall firefox
+```
+
+### Show Package Details
+
+Get detailed information about a package:
+
+```bash
+winget show Microsoft.VisualStudioCode
+```
+
+This displays the package version, publisher, description, homepage, license, and available installers.
+
+## Working with Sources
+
+WinGet uses package sources to discover and install software. By default, two sources are configured:
+
+- **winget** - The [WinGet community repository](https://github.com/microsoft/winget-pkgs)
+- **msstore** - Microsoft Store packages
+
+### List Sources
+
+```bash
+winget source list
+```
+
+### Update Sources
+
+Refresh package metadata from sources:
+
+```bash
+# Update all sources
+winget source update
+
+# Update specific source
+winget source update --name winget
+```
+
+## Common Workflows
+
+### Setting Up a New Development Environment
+
+Install multiple packages at once:
+
+```bash
+winget install Microsoft.VisualStudioCode
+winget install Git.Git
+winget install Microsoft.WindowsTerminal
+winget install GitHub.GitHubDesktop
+winget install Microsoft.PowerShell
+```
+
+Or use a configuration file with `winget import` (see [Import/Export](/cli/import)).
+
+### Keeping Your System Updated
+
+Create a routine to keep all packages current:
+
+```bash
+# Check for updates
+winget upgrade
+
+# Update all packages
+winget upgrade --all
+```
+
+<Tip>
+Add `--silent` to commands to skip installer prompts and use default options.
+</Tip>
+
+### Finding the Right Package
+
+When searching, use package IDs for precision:
+
+```bash
+# Search returns multiple results
+winget search python
+
+# Install using exact ID
+winget install Python.Python.3.11
+```
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+Package IDs are case-sensitive. Use `winget show <id>` to verify the exact ID before installing.
 </Note>
+
+## Understanding Package Sources
+
+WinGet can install from multiple sources:
+
+- **winget source**: Community-maintained packages
+- **msstore source**: Microsoft Store apps
+- **Private sources**: Enterprise or custom repositories
+
+Specify a source explicitly:
+
+```bash
+winget install --source winget Microsoft.PowerShell
+winget install --source msstore "Microsoft To Do"
+```
+
+## Managing Settings
+
+Configure WinGet behavior through settings:
+
+```bash
+winget settings
+```
+
+This opens `settings.json` in your default editor. Common settings include:
+
+- Progress bar style
+- Default installation behavior
+- Network configuration
+- Experimental features
+
+See [Configuration Settings](/configuration/settings) for details.
+
+## Administrator Privileges
+
+Some packages require administrator privileges to install. WinGet behavior varies based on your permissions:
+
+<Warning>
+When running WinGet as administrator, installers run with elevated privileges without additional prompts. Only install trusted software.
+</Warning>
+
+**Non-administrator prompt:**
+- Windows will prompt you to elevate if the installer requires it
+- You can decline elevation, but the installation will fail
+
+**Administrator prompt:**
+- No elevation prompts appear
+- All installers run with elevated privileges
+
+## Troubleshooting
+
+If you encounter issues:
+
+<AccordionGroup>
+  <Accordion title="Command not found">
+    WinGet may not be on your PATH. Restart your terminal or see [Troubleshooting](/advanced/troubleshooting) for solutions.
+  </Accordion>
+
+  <Accordion title="Package not found">
+    Update your sources with `winget source update` and try again. The package may not be available in the default sources.
+  </Accordion>
+
+  <Accordion title="Installation fails">
+    Check if you need administrator privileges. Run your terminal as administrator and try again.
+  </Accordion>
+
+  <Accordion title="Network errors">
+    Ensure you have internet connectivity and check proxy settings in [Configuration Settings](/configuration/settings).
+  </Accordion>
+</AccordionGroup>
+
+For more help, see the complete [Troubleshooting Guide](/advanced/troubleshooting).
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Command Reference" icon="terminal" href="/cli/overview">
+    Explore all available WinGet commands
+  </Card>
+  <Card title="Settings" icon="gear" href="/configuration/settings">
+    Customize WinGet behavior and preferences
+  </Card>
+  <Card title="Package Sources" icon="database" href="/concepts/sources">
+    Learn about sources and add private repositories
+  </Card>
+  <Card title="PowerShell Module" icon="code" href="/powershell/overview">
+    Use WinGet from PowerShell scripts
+  </Card>
+</CardGroup>

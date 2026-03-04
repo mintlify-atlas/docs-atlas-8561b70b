@@ -1,0 +1,340 @@
+---
+title: DSC Overview
+description: Use Desired State Configuration resources for WinGet
+---
+
+The WinGet DSC module provides Desired State Configuration (DSC) resources for managing Windows Package Manager in a declarative way.
+
+## What is DSC?
+
+Desired State Configuration (DSC) is a declarative platform for configuring Windows systems. Instead of writing imperative scripts, you declare the desired state of your system, and DSC ensures that state is achieved and maintained.
+
+## WinGet DSC Resources
+
+The `Microsoft.WinGet.DSC` module provides five DSC resources:
+
+<CardGroup cols={2}>
+  <Card title="WinGetPackage" icon="box">
+    Manage package installation state
+  </Card>
+  <Card title="WinGetSource" icon="server">
+    Manage package sources
+  </Card>
+  <Card title="WinGetUserSettings" icon="user">
+    Configure user settings
+  </Card>
+  <Card title="WinGetAdminSettings" icon="shield">
+    Configure admin settings
+  </Card>
+  <Card title="WinGetPackageManager" icon="download">
+    Ensure WinGet is installed
+  </Card>
+</CardGroup>
+
+## Installation
+
+Install the DSC module from PowerShell Gallery:
+
+```powershell
+Install-Module -Name Microsoft.WinGet.DSC -Scope CurrentUser
+```
+
+## Using DSC Resources
+
+DSC resources can be used in two ways:
+
+### 1. Configuration Files (Recommended)
+
+Define resources in YAML configuration files:
+
+```yaml
+properties:
+  resources:
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      directives:
+        description: Install PowerToys
+      settings:
+        id: Microsoft.PowerToys
+        source: winget
+```
+
+Apply with configuration cmdlets:
+
+```powershell
+$config = Get-WinGetConfiguration -File "setup.yaml"
+Invoke-WinGetConfiguration -Set $config -AcceptConfigurationAgreements
+```
+
+### 2. PowerShell DSC Configuration
+
+Use resources in PowerShell DSC configurations:
+
+```powershell
+Configuration DevSetup {
+    Import-DscResource -ModuleName Microsoft.WinGet.DSC
+    
+    WinGetPackage PowerToys {
+        Id = "Microsoft.PowerToys"
+        Source = "winget"
+        Ensure = "Present"
+    }
+}
+```
+
+## Resource: WinGetPackage
+
+Manages the installation state of packages.
+
+### Properties
+
+<ParamField path="Id" type="string" required>
+  The package identifier (key property).
+</ParamField>
+
+<ParamField path="Source" type="string">
+  The source name (key property).
+</ParamField>
+
+<ParamField path="Version" type="string">
+  The specific version to install.
+</ParamField>
+
+<ParamField path="Ensure" type="enum" default="Present">
+  Whether the package should be Present or Absent.
+</ParamField>
+
+<ParamField path="MatchOption" type="enum" default="EqualsCaseInsensitive">
+  How to match the package ID: Equals, EqualsCaseInsensitive, StartsWithCaseInsensitive, ContainsCaseInsensitive.
+</ParamField>
+
+<ParamField path="UseLatest" type="bool" default="false">
+  Always keep the package updated to the latest version.
+</ParamField>
+
+<ParamField path="InstallMode" type="enum" default="Silent">
+  Installation mode: Default, Silent, Interactive.
+</ParamField>
+
+### Example
+
+```yaml
+- resource: Microsoft.WinGet.DSC/WinGetPackage
+  settings:
+    id: Microsoft.PowerToys
+    source: winget
+    ensure: Present
+    useLatest: true
+```
+
+## Resource: WinGetSource
+
+Manages package sources.
+
+### Properties
+
+<ParamField path="Name" type="string" required>
+  The source name (key property).
+</ParamField>
+
+<ParamField path="Argument" type="string" required>
+  The source URL or argument.
+</ParamField>
+
+<ParamField path="Type" type="string">
+  The source type (e.g., "Microsoft.PreIndexed.Package").
+</ParamField>
+
+<ParamField path="TrustLevel" type="enum" default="Undefined">
+  Trust level: Undefined, None, Trusted.
+</ParamField>
+
+<ParamField path="Explicit" type="bool">
+  Whether the source requires explicit selection.
+</ParamField>
+
+<ParamField path="Priority" type="int">
+  The source priority.
+</ParamField>
+
+<ParamField path="Ensure" type="enum" default="Present">
+  Whether the source should be Present or Absent.
+</ParamField>
+
+### Example
+
+```yaml
+- resource: Microsoft.WinGet.DSC/WinGetSource
+  settings:
+    name: custom-repo
+    argument: https://example.com/packages
+    type: Microsoft.PreIndexed.Package
+    trustLevel: Trusted
+    ensure: Present
+```
+
+## Resource: WinGetUserSettings
+
+Manages WinGet user settings.
+
+### Properties
+
+<ParamField path="SID" type="string" required>
+  User identifier (key property, do not set manually).
+</ParamField>
+
+<ParamField path="Settings" type="hashtable" required>
+  Hashtable of settings to configure.
+</ParamField>
+
+<ParamField path="Action" type="enum" default="Full">
+  Full (replace all settings) or Partial (merge with existing).
+</ParamField>
+
+### Example
+
+```yaml
+- resource: Microsoft.WinGet.DSC/WinGetUserSettings
+  settings:
+    sid: ""
+    settings:
+      visual:
+        progressBar: rainbow
+      telemetry:
+        disable: true
+    action: Partial
+```
+
+## Resource: WinGetAdminSettings
+
+Manages WinGet administrator settings (requires admin privileges).
+
+### Properties
+
+<ParamField path="SID" type="string" required>
+  System identifier (key property, do not set manually).
+</ParamField>
+
+<ParamField path="Settings" type="hashtable" required>
+  Hashtable of admin settings to configure.
+</ParamField>
+
+### Example
+
+```yaml
+- resource: Microsoft.WinGet.DSC/WinGetAdminSettings
+  settings:
+    sid: ""
+    settings:
+      LocalManifestFiles: true
+      BypassCertificatePinningForMicrosoftStore: false
+```
+
+## Resource: WinGetPackageManager
+
+Ensures WinGet is installed and optionally at a specific version.
+
+### Properties
+
+<ParamField path="SID" type="string" required>
+  System identifier (key property, do not set manually).
+</ParamField>
+
+<ParamField path="Version" type="string">
+  Specific version to install.
+</ParamField>
+
+<ParamField path="UseLatest" type="bool" default="false">
+  Install the latest stable version.
+</ParamField>
+
+<ParamField path="UseLatestPreRelease" type="bool" default="false">
+  Install the latest pre-release version.
+</ParamField>
+
+### Example
+
+```yaml
+- resource: Microsoft.WinGet.DSC/WinGetPackageManager
+  settings:
+    sid: ""
+    useLatest: true
+```
+
+## Complete Configuration Example
+
+```yaml
+properties:
+  configurationVersion: 0.2.0
+  resources:
+    # Ensure WinGet is installed
+    - resource: Microsoft.WinGet.DSC/WinGetPackageManager
+      settings:
+        sid: ""
+        useLatest: true
+    
+    # Configure user settings
+    - resource: Microsoft.WinGet.DSC/WinGetUserSettings
+      settings:
+        sid: ""
+        settings:
+          visual:
+            progressBar: rainbow
+        action: Partial
+    
+    # Add custom source
+    - resource: Microsoft.WinGet.DSC/WinGetSource
+      settings:
+        name: company-repo
+        argument: https://packages.company.com
+        ensure: Present
+    
+    # Install packages
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      settings:
+        id: Microsoft.PowerToys
+        source: winget
+        useLatest: true
+    
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      settings:
+        id: Microsoft.VisualStudioCode
+        source: winget
+        version: 1.85.0
+```
+
+## Testing DSC Resources
+
+Test if the system is in the desired state:
+
+```powershell
+# Test a single resource
+$resource = [WinGetPackage]@{
+    Id = "Microsoft.PowerToys"
+    Source = "winget"
+    Ensure = "Present"
+}
+$resource.Test()
+```
+
+## Best Practices
+
+1. **Use Configuration Files**: Prefer YAML configuration files over PowerShell DSC scripts
+2. **Version Control**: Store configuration files in version control
+3. **Test First**: Test configurations in development before production
+4. **Idempotent**: DSC resources are idempotent - safe to run multiple times
+5. **Admin Rights**: Some resources (WinGetAdminSettings, WinGetSource) require admin privileges
+6. **UseLatest**: Use `useLatest: true` for packages that should stay current
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="DSC Resources Reference" icon="book" href="/powershell/dsc/resources">
+    Detailed reference for all DSC resources
+  </Card>
+  <Card title="Configuration Overview" icon="file-code" href="/powershell/configuration/overview">
+    Learn about configuration files
+  </Card>
+  <Card title="Getting Started" icon="rocket" href="/powershell/getting-started">
+    Get started with WinGet PowerShell
+  </Card>
+</CardGroup>

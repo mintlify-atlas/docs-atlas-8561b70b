@@ -1,0 +1,171 @@
+---
+title: winget show
+description: Displays detailed information about a package
+---
+
+The `show` command displays detailed metadata and information about a specific package. You can also use the `view` alias.
+
+## Syntax
+
+```bash
+winget show [<query>] [options]
+```
+
+## Arguments
+
+<ParamField path="query" type="string">
+  Search query to find the package
+</ParamField>
+
+## Package Selection Options
+
+<ParamField path="--id" type="string">
+  Filter by package identifier
+</ParamField>
+
+<ParamField path="--name" type="string">
+  Filter by package name
+</ParamField>
+
+<ParamField path="--moniker" type="string">
+  Filter by package moniker
+</ParamField>
+
+<ParamField path="-m, --manifest" type="path">
+  Path to manifest file to display
+</ParamField>
+
+<ParamField path="-v, --version" type="string">
+  Show specific version
+</ParamField>
+
+<ParamField path="-s, --source" type="string">
+  Source to search for the package
+</ParamField>
+
+<ParamField path="-e, --exact" type="flag">
+  Use exact string matching for queries
+</ParamField>
+
+<ParamField path="--scope" type="string">
+  Scope filter: `user` or `machine`
+</ParamField>
+
+<ParamField path="-a, --architecture" type="string">
+  Filter by architecture: `x86`, `x64`, `arm`, `arm64`
+</ParamField>
+
+<ParamField path="--installer-type" type="string">
+  Filter by installer type
+</ParamField>
+
+<ParamField path="--locale" type="string">
+  Filter by locale (BCP-47 format)
+</ParamField>
+
+## Display Options
+
+<ParamField path="--versions" type="flag">
+  List all available versions for the package
+</ParamField>
+
+## Authentication
+
+<ParamField path="--header" type="string">
+  Custom HTTP header for source requests
+</ParamField>
+
+<ParamField path="--authentication-mode" type="string">
+  Authentication mode: `silent`, `silentPreferred`, `interactive`
+</ParamField>
+
+<ParamField path="--authentication-account" type="string">
+  Account to use for authentication
+</ParamField>
+
+<ParamField path="--accept-source-agreements" type="flag">
+  Accept all source agreements
+</ParamField>
+
+## Examples
+
+Show package details:
+```bash
+winget show Microsoft.PowerToys
+```
+
+Show by exact ID:
+```bash
+winget show --id Microsoft.PowerToys --exact
+```
+
+Show specific version:
+```bash
+winget show Microsoft.PowerToys --version 0.70.0
+```
+
+Show from manifest file:
+```bash
+winget show --manifest .\manifest.yaml
+```
+
+List all available versions:
+```bash
+winget show Microsoft.PowerToys --versions
+```
+
+Show from specific source:
+```bash
+winget show 9WZDNCRFJ3T2 --source msstore
+```
+
+## Output Format
+
+Detailed package information includes:
+
+```
+Found Microsoft PowerToys [Microsoft.PowerToys]
+Version: 0.71.0
+Publisher: Microsoft Corporation
+Author: Microsoft Corporation
+Moniker: powertoys
+Description: Microsoft PowerToys is a set of utilities for power users...
+Homepage: https://github.com/microsoft/PowerToys
+License: MIT
+License Url: https://github.com/microsoft/PowerToys/blob/main/LICENSE
+Copyright: Copyright (c) Microsoft Corporation
+Tags:
+  fancyzones
+  powertoys
+  utilities
+Agreements:
+  Category: License
+  Agreement: https://github.com/microsoft/PowerToys/blob/main/LICENSE
+Installer:
+  Type: exe
+  Download Url: https://github.com/microsoft/PowerToys/releases/...
+  SHA256: abc123...
+```
+
+With `--versions` flag:
+
+```
+Found Microsoft PowerToys [Microsoft.PowerToys]
+
+Version    Channel
+------------------
+0.71.0
+0.70.1
+0.70.0
+0.69.1
+```
+
+## Exit Codes
+
+- `0` - Success
+- `0x8A150001` - Package not found
+- `0x8A150042` - Multiple packages match (refine your query)
+
+<Note>
+The `show` command is useful for inspecting package metadata, verifying installer types, and checking available versions before installation.
+</Note>

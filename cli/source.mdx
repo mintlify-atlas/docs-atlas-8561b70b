@@ -1,0 +1,82 @@
+---
+title: winget source
+description: Manages package sources
+---
+
+The `source` command manages package sources that WinGet uses to find and install applications.
+
+## Subcommands
+
+- [winget source add](/cli/source-add) - Adds a new source
+- [winget source list](/cli/source-list) - Lists configured sources
+- [winget source update](/cli/source-update) - Updates source data
+- [winget source remove](/cli/source-remove) - Removes a source
+- [winget source reset](/cli/source-reset) - Resets sources to defaults
+- `winget source export` - Exports source configuration
+
+## Default Sources
+
+WinGet comes with these default sources:
+
+- **winget** - The Microsoft community repository at [winget-pkgs](https://github.com/microsoft/winget-pkgs)
+- **msstore** - Microsoft Store packages
+
+## Source Types
+
+### Microsoft.PreIndexed.Package
+
+The standard WinGet source type using pre-indexed package databases.
+
+### Microsoft.Rest
+
+REST API-based sources for enterprise scenarios.
+
+### Microsoft.PreIndexed.Zip
+
+Zip file-based package index for offline scenarios.
+
+## Examples
+
+View all source commands:
+```bash
+winget source --help
+```
+
+Quick source update:
+```bash
+winget source update
+```
+
+## Authentication
+
+Sources can require authentication. Use `--header` to provide custom authentication headers:
+
+```bash
+winget source add --name PrivateSource --arg https://source.contoso.com --header "Authorization: Bearer <token>"
+```
+
+## Trust Levels
+
+Sources can be configured with trust levels:
+
+- **None** - No special trust
+- **Trusted** - Source is trusted (may affect security prompts)
+
+## Priority
+
+Sources can have priority values to control search order. Lower numbers have higher priority.
+
+```bash
+winget source add --name MySource --arg https://example.com --priority 1
+```
+
+## Exit Codes
+
+- `0` - Success
+- `0x8A150015` - Source already exists
+- `0x8A150016` - Source not found
+- `0x8A150017` - Source open failed
+
+<Note>
+Modifying sources requires administrator privileges.
+</Note>

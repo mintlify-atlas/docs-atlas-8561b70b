@@ -1,0 +1,635 @@
+---
+title: 'InstallOptions'
+description: 'Configuration options for package installation and upgrade operations'
+---
+
+## Overview
+
+`InstallOptions` provides comprehensive control over package installation behavior. These options apply to both `InstallPackageAsync` and `UpgradePackageAsync` operations.
+
+## Class Definition
+
+```csharp
+runtimeclass InstallOptions
+{
+    InstallOptions();
+    
+    // Version selection
+    PackageVersionId PackageVersionId;
+    
+    // Installation behavior
+    String PreferredInstallLocation;
+    PackageInstallScope PackageInstallScope;
+    PackageInstallMode PackageInstallMode;
+    String LogOutputPath;
+    Boolean AllowHashMismatch;
+    String ReplacementInstallerArguments;
+    String AdditionalInstallerArguments;
+    
+    // Metadata
+    String CorrelationData;
+    String AdditionalPackageCatalogArguments;
+    
+    // Architecture
+    IVector<ProcessorArchitecture> AllowedArchitectures { get; };
+    
+    // Advanced options
+    Boolean AllowUpgradeToUnknownVersion;
+    Boolean Force;
+    Boolean AcceptPackageAgreements;
+    Boolean BypassIsStoreClientBlockedPolicyCheck;
+    Boolean SkipDependencies;
+    PackageInstallerType InstallerType;
+    
+    // Authentication
+    AuthenticationArguments AuthenticationArguments;
+}
+```
+
+## Properties
+
+### PackageVersionId
+
+<ParamField path="PackageVersionId" type="PackageVersionId">
+  Specifies which version to install. If not set, uses `DefaultInstallVersion`.
+</ParamField>
+
+<CodeGroup>
+```csharp C#
+var options = new InstallOptions();
+
+// Install specific version
+var versionId = new PackageVersionId()
+{
+    PackageCatalogId = "winget",
+    Version = "1.5.0",
+    Channel = ""
+};
+options.PackageVersionId = versionId;
+
+// Or leave null for latest version
+options.PackageVersionId = null; // Uses package.DefaultInstallVersion
+```
+
+```cpp C++
+InstallOptions options;
+
+PackageVersionId versionId;
+versionId.PackageCatalogId(L"winget");
+versionId.Version(L"1.5.0");
+options.PackageVersionId(versionId);
+```
+</CodeGroup>
+
+### PackageInstallScope
+
+<ParamField path="PackageInstallScope" type="PackageInstallScope">
+  Specifies whether to install for current user or system-wide.
+</ParamField>
+
+**Values:**
+- `Any` - Installer determines scope (default)
+- `User` - Install for current user only
+- `System` - Install system-wide (requires admin)
+- `UserOrUnknown` - User or unknown scope allowed
+- `SystemOrUnknown` - System or unknown scope allowed
+
+<CodeGroup>
+```csharp C#
+var options = new InstallOptions()
+{
+    PackageInstallScope = PackageInstallScope.User
+};
+
+// For system-wide install (requires elevation)
+var systemOptions = new InstallOptions()
+{
+    PackageInstallScope = PackageInstallScope.System
+};
+```
+
+```cpp C++
+InstallOptions options;
+options.PackageInstallScope(PackageInstallScope::User);
+
+// System-wide
+InstallOptions systemOptions;
+systemOptions.PackageInstallScope(PackageInstallScope::System);
+```
+</CodeGroup>
+
+### PackageInstallMode
+
+<ParamField path="PackageInstallMode" type="PackageInstallMode">
+  Controls installer UI behavior.
+</ParamField>
+
+**Values:**
+- `Default` - Installer's default experience (may show UI)
+- `Silent` - Suppress UI where possible
+- `Interactive` - Show full installer UI
+
+<CodeGroup>
+```csharp C#
+// Silent installation (no UI)
+var options = new InstallOptions()
+{
+    PackageInstallMode = PackageInstallMode.Silent
+};
+
+// Interactive installation
+var interactiveOptions = new InstallOptions()
+{
+    PackageInstallMode = PackageInstallMode.Interactive
+};
+```
+
+```cpp C++
+InstallOptions options;
+options.PackageInstallMode(PackageInstallMode::Silent);
+
+InstallOptions interactiveOptions;
+interactiveOptions.PackageInstallMode(PackageInstallMode::Interactive);
+```
+</CodeGroup>
+
+### PreferredInstallLocation
+
+<ParamField path="PreferredInstallLocation" type="String">
+  Alternate installation location (if supported by installer).
+</ParamField>
+
+<CodeGroup>
+```csharp C#
+var options = new InstallOptions()
+{
+    PreferredInstallLocation = @"D:\Programs\MyApp"
+};
+
+// Note: Not all installers support custom locations
+```
+
+```cpp C++
+InstallOptions options;
+options.PreferredInstallLocation(LR"(D:\Programs\MyApp)");
+```
+</CodeGroup>
+
+### LogOutputPath
+
+<ParamField path="LogOutputPath" type="String">
+  Path to write installation log file.
+</ParamField>
+
+<CodeGroup>
+```csharp C#
+var logPath = Path.Combine(
+    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+    "WinGet", "Logs", $"install-{DateTime.Now:yyyyMMdd-HHmmss}.log"
+);
+
+var options = new InstallOptions()
+{
+    LogOutputPath = logPath
+};
+
+Console.WriteLine($"Install log will be written to: {logPath}");
+```
+
+```cpp C++
+InstallOptions options;
+options.LogOutputPath(LR"(C:\Logs\install.log)");
+```
+</CodeGroup>
+
+### AllowHashMismatch
+
+<ParamField path="AllowHashMismatch" type="Boolean" default="false">
+  Continue installation even if installer hash doesn't match catalog.
+</ParamField>
+
+<Warning>
+  Use with caution. Hash mismatches may indicate corrupted or tampered installers.
+</Warning>
+
+<CodeGroup>
+```csharp C#
+// Only use when absolutely necessary
+var options = new InstallOptions()
+{
+    AllowHashMismatch = true
+};
+```
+
+```cpp C++
+InstallOptions options;
+options.AllowHashMismatch(true);
+```
+</CodeGroup>
+
+### ReplacementInstallerArguments
+
+<ParamField path="ReplacementInstallerArguments" type="String">
+  Custom arguments that replace default installer arguments.
+</ParamField>
+
+<CodeGroup>
+```csharp C#
+// Override ALL installer arguments
+var options = new InstallOptions()
+{
+    ReplacementInstallerArguments = "/S /D=C:\\CustomPath"
+};
+
+// Equivalent to: winget install --override "/S /D=C:\CustomPath"
+```
+
+```cpp C++
+InstallOptions options;
+options.ReplacementInstallerArguments(LR"(/S /D=C:\CustomPath)");
+```
+</CodeGroup>
+
+### AdditionalInstallerArguments
+
+<ParamField path="AdditionalInstallerArguments" type="String">
+  Additional arguments appended to default installer arguments.
+</ParamField>
+
+<CodeGroup>
+```csharp C#
+// Add to default arguments
+var options = new InstallOptions()
+{
+    AdditionalInstallerArguments = "/NORESTART /LOG=install.log"
+};
+
+// Equivalent to: winget install --custom "/NORESTART /LOG=install.log"
+```
+
+```cpp C++
+InstallOptions options;
+options.AdditionalInstallerArguments(LR"(/NORESTART /LOG=install.log)");
+```
+</CodeGroup>
+
+### AcceptPackageAgreements
+
+<ParamField path="AcceptPackageAgreements" type="Boolean" default="false">
+  Automatically accept package agreements and license terms.
+</ParamField>
+
+<CodeGroup>
+```csharp C#
+var options = new InstallOptions()
+{
+    AcceptPackageAgreements = true
+};
+
+// Check agreements before accepting
+var package = match.CatalogPackage;
+var version = package.DefaultInstallVersion;
+var metadata = version.GetCatalogPackageMetadata();
+
+if (metadata.Agreements.Count > 0)
+{
+    Console.WriteLine("Package requires accepting agreements:");
+    foreach (var agreement in metadata.Agreements)
+    {
+        Console.WriteLine($"- {agreement.Label}");
+        Console.WriteLine($"  {agreement.Text}");
+        Console.WriteLine($"  URL: {agreement.Url}");
+    }
+    
+    // User confirms acceptance
+    options.AcceptPackageAgreements = true;
+}
+```
+
+```cpp C++
+InstallOptions options;
+options.AcceptPackageAgreements(true);
+```
+</CodeGroup>
+
+### AllowedArchitectures
+
+<ParamField path="AllowedArchitectures" type="IVector<ProcessorArchitecture>">
+  Allowed architectures in preference order.
+</ParamField>
+
+<CodeGroup>
+```csharp C#
+using Windows.System;
+
+var options = new InstallOptions();
+
+// Prefer ARM64, fall back to x64
+options.AllowedArchitectures.Clear();
+options.AllowedArchitectures.Add(ProcessorArchitecture.Arm64);
+options.AllowedArchitectures.Add(ProcessorArchitecture.X64);
+
+// Or prefer native architecture
+var arch = Package.Current.Id.Architecture;
+options.AllowedArchitectures.Add(arch);
+```
+
+```cpp C++
+using namespace Windows::System;
+
+InstallOptions options;
+
+options.AllowedArchitectures().Clear();
+options.AllowedArchitectures().Append(ProcessorArchitecture::Arm64);
+options.AllowedArchitectures().Append(ProcessorArchitecture::X64);
+```
+</CodeGroup>
+
+### Force
+
+<ParamField path="Force" type="Boolean" default="false">
+  Force installation, bypassing non-security related checks.
+</ParamField>
+
+<CodeGroup>
+```csharp C#
+var options = new InstallOptions()
+{
+    Force = true // Override non-critical failures
+};
+```
+
+```cpp C++
+InstallOptions options;
+options.Force(true);
+```
+</CodeGroup>
+
+### SkipDependencies
+
+<ParamField path="SkipDependencies" type="Boolean" default="false">
+  Skip installing package dependencies.
+</ParamField>
+
+<CodeGroup>
+```csharp C#
+var options = new InstallOptions()
+{
+    SkipDependencies = true
+};
+
+// Install only the main package, not dependencies
+```
+
+```cpp C++
+InstallOptions options;
+options.SkipDependencies(true);
+```
+</CodeGroup>
+
+### InstallerType
+
+<ParamField path="InstallerType" type="PackageInstallerType">
+  Force specific installer type when multiple are available.
+</ParamField>
+
+**Common values:**
+- `Unknown` - Auto-detect
+- `Msix` - MSIX/AppX installer
+- `Msi` - MSI installer
+- `Exe` - Executable installer
+- `Inno` - Inno Setup
+- `Nullsoft` - NSIS installer
+- `Wix` - WiX installer
+- `Burn` - WiX Burn bundle
+- `Portable` - Portable application
+
+<CodeGroup>
+```csharp C#
+var options = new InstallOptions()
+{
+    InstallerType = PackageInstallerType.Msi
+};
+
+// Force MSI installer if multiple types available
+```
+
+```cpp C++
+InstallOptions options;
+options.InstallerType(PackageInstallerType::Msi);
+```
+</CodeGroup>
+
+### AllowUpgradeToUnknownVersion
+
+<ParamField path="AllowUpgradeToUnknownVersion" type="Boolean" default="false">
+  Allow upgrading to packages with unknown version.
+</ParamField>
+
+<CodeGroup>
+```csharp C#
+var options = new InstallOptions()
+{
+    AllowUpgradeToUnknownVersion = true
+};
+
+// Used for upgrade operations when version comparison isn't possible
+```
+
+```cpp C++
+InstallOptions options;
+options.AllowUpgradeToUnknownVersion(true);
+```
+</CodeGroup>
+
+### CorrelationData
+
+<ParamField path="CorrelationData" type="String">
+  JSON-encoded correlation data returned in result.
+</ParamField>
+
+<CodeGroup>
+```csharp C#
+using System.Text.Json;
+
+var correlationData = new
+{
+    SessionId = Guid.NewGuid().ToString(),
+    UserId = "user123",
+    Timestamp = DateTime.UtcNow
+};
+
+var options = new InstallOptions()
+{
+    CorrelationData = JsonSerializer.Serialize(correlationData)
+};
+
+var result = await manager.InstallPackageAsync(package, options);
+
+// Retrieve correlation data from result
+Console.WriteLine($"Correlation: {result.CorrelationData}");
+```
+
+```cpp C++
+InstallOptions options;
+options.CorrelationData(LR"({"sessionId":"abc123"})");
+```
+</CodeGroup>
+
+### AuthenticationArguments
+
+<ParamField path="AuthenticationArguments" type="AuthenticationArguments">
+  Authentication arguments for package download.
+</ParamField>
+
+<CodeGroup>
+```csharp C#
+var authArgs = new AuthenticationArguments()
+{
+    AuthenticationMode = AuthenticationMode.SilentPreferred,
+    AuthenticationAccount = "user@contoso.com"
+};
+
+var options = new InstallOptions()
+{
+    AuthenticationArguments = authArgs
+};
+
+// Used when downloading from authenticated sources
+```
+
+```cpp C++
+AuthenticationArguments authArgs;
+authArgs.AuthenticationMode(AuthenticationMode::SilentPreferred);
+authArgs.AuthenticationAccount(L"user@contoso.com");
+
+InstallOptions options;
+options.AuthenticationArguments(authArgs);
+```
+</CodeGroup>
+
+## Common Scenarios
+
+### Silent Installation
+
+<CodeGroup>
+```csharp C#
+var options = new InstallOptions()
+{
+    PackageInstallMode = PackageInstallMode.Silent,
+    AcceptPackageAgreements = true,
+    PackageInstallScope = PackageInstallScope.User
+};
+```
+
+```cpp C++
+InstallOptions options;
+options.PackageInstallMode(PackageInstallMode::Silent);
+options.AcceptPackageAgreements(true);
+options.PackageInstallScope(PackageInstallScope::User);
+```
+</CodeGroup>
+
+### System-Wide Installation with Logging
+
+<CodeGroup>
+```csharp C#
+var options = new InstallOptions()
+{
+    PackageInstallMode = PackageInstallMode.Silent,
+    PackageInstallScope = PackageInstallScope.System,
+    LogOutputPath = @"C:\Logs\install.log",
+    AcceptPackageAgreements = true
+};
+
+// Requires administrator privileges
+```
+
+```cpp C++
+InstallOptions options;
+options.PackageInstallMode(PackageInstallMode::Silent);
+options.PackageInstallScope(PackageInstallScope::System);
+options.LogOutputPath(LR"(C:\Logs\install.log)");
+options.AcceptPackageAgreements(true);
+```
+</CodeGroup>
+
+### Custom Install Location
+
+<CodeGroup>
+```csharp C#
+var options = new InstallOptions()
+{
+    PreferredInstallLocation = @"D:\Apps\MyApplication",
+    PackageInstallMode = PackageInstallMode.Silent,
+    AdditionalInstallerArguments = "/NORESTART"
+};
+
+// Note: Not all installers support custom locations
+```
+
+```cpp C++
+InstallOptions options;
+options.PreferredInstallLocation(LR"(D:\Apps\MyApplication)");
+options.PackageInstallMode(PackageInstallMode::Silent);
+options.AdditionalInstallerArguments(L"/NORESTART");
+```
+</CodeGroup>
+
+### Upgrade with Version Control
+
+<CodeGroup>
+```csharp C#
+var options = new InstallOptions()
+{
+    PackageInstallMode = PackageInstallMode.Silent,
+    AllowUpgradeToUnknownVersion = true,
+    Force = true,
+    LogOutputPath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "Logs", $"upgrade-{DateTime.Now:yyyyMMdd-HHmmss}.log"
+    )
+};
+
+var result = await manager.UpgradePackageAsync(package, options);
+```
+
+```cpp C++
+InstallOptions options;
+options.PackageInstallMode(PackageInstallMode::Silent);
+options.AllowUpgradeToUnknownVersion(true);
+options.Force(true);
+
+auto result = co_await manager.UpgradePackageAsync(package, options);
+```
+</CodeGroup>
+
+### Development/Testing Installation
+
+<CodeGroup>
+```csharp C#
+var options = new InstallOptions()
+{
+    PackageInstallMode = PackageInstallMode.Silent,
+    AllowHashMismatch = true, // Allow testing pre-release builds
+    Force = true,
+    SkipDependencies = false,
+    LogOutputPath = @"C:\Dev\Logs\install.log"
+};
+```
+
+```cpp C++
+InstallOptions options;
+options.PackageInstallMode(PackageInstallMode::Silent);
+options.AllowHashMismatch(true);
+options.Force(true);
+options.LogOutputPath(LR"(C:\Dev\Logs\install.log)");
+```
+</CodeGroup>
+
+## Related Types
+
+- [PackageManager](/com-api/package-manager) - Use InstallOptions with InstallPackageAsync
+- [UninstallOptions](/com-api/uninstall-options) - Uninstallation options
+- [Error Handling](/com-api/error-handling) - Handle installation errors
+- [Events & Progress](/com-api/events-progress) - Track installation progress

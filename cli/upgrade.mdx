@@ -1,0 +1,212 @@
+---
+title: winget upgrade
+description: Upgrades installed packages to their latest versions
+---
+
+The `upgrade` command updates installed packages to their latest available versions. You can also use the `update` alias.
+
+## Syntax
+
+```bash
+winget upgrade [<query>...] [options]
+```
+
+## Arguments
+
+<ParamField path="query" type="string">
+  Search query to find packages to upgrade. If omitted, lists all available upgrades.
+</ParamField>
+
+## Package Selection Options
+
+<ParamField path="--id" type="string">
+  Filter by package identifier
+</ParamField>
+
+<ParamField path="--name" type="string">
+  Filter by package name
+</ParamField>
+
+<ParamField path="--moniker" type="string">
+  Filter by package moniker
+</ParamField>
+
+<ParamField path="-m, --manifest" type="path">
+  Path to manifest file with upgrade version
+</ParamField>
+
+<ParamField path="-v, --version" type="string">
+  Upgrade to specific version
+</ParamField>
+
+<ParamField path="-s, --source" type="string">
+  Source to check for upgrades
+</ParamField>
+
+<ParamField path="-e, --exact" type="flag">
+  Use exact string matching for queries
+</ParamField>
+
+<ParamField path="-r, --all" type="flag">
+  Upgrade all packages with available updates
+</ParamField>
+
+<ParamField path="-u, --include-unknown" type="flag">
+  Include packages with unknown versions in upgrade list
+</ParamField>
+
+<ParamField path="--include-pinned" type="flag">
+  Include pinned packages in upgrade list (won't upgrade unless --force)
+</ParamField>
+
+<ParamField path="--scope" type="string">
+  Installation scope filter: `user` or `machine`
+</ParamField>
+
+<ParamField path="-a, --architecture" type="string">
+  Select installer architecture: `x86`, `x64`, `arm`, `arm64`
+</ParamField>
+
+<ParamField path="--installer-type" type="string">
+  Select installer type
+</ParamField>
+
+<ParamField path="--locale" type="string">
+  Locale to use (BCP-47 format)
+</ParamField>
+
+## Upgrade Behavior
+
+<ParamField path="-i, --interactive" type="flag">
+  Run installer in interactive mode
+</ParamField>
+
+<ParamField path="-h, --silent" type="flag">
+  Run installer in silent mode
+</ParamField>
+
+<ParamField path="--purge" type="flag">
+  Purge previous version data when upgrading
+</ParamField>
+
+<ParamField path="-o, --log" type="path">
+  Path to write installer log file
+</ParamField>
+
+<ParamField path="-l, --location" type="path">
+  Installation directory (if supported)
+</ParamField>
+
+<ParamField path="--override" type="string">
+  Override installer arguments
+</ParamField>
+
+<ParamField path="--custom" type="string">
+  Additional arguments to pass to installer
+</ParamField>
+
+<ParamField path="--force" type="flag">
+  Force upgrade, bypassing pinned packages and hash validation
+</ParamField>
+
+<ParamField path="--ignore-security-hash" type="flag">
+  Ignore installer hash validation
+</ParamField>
+
+<ParamField path="--ignore-local-archive-malware-scan" type="flag">
+  Skip malware scan for local archives
+</ParamField>
+
+<ParamField path="--accept-package-agreements" type="flag">
+  Accept all license agreements
+</ParamField>
+
+<ParamField path="--accept-source-agreements" type="flag">
+  Accept all source agreements
+</ParamField>
+
+<ParamField path="--uninstall-previous" type="flag">
+  Uninstall previous version before installing new version
+</ParamField>
+
+<ParamField path="--allow-reboot" type="flag">
+  Allow installer to request a reboot
+</ParamField>
+
+## Dependencies
+
+<ParamField path="--skip-dependencies" type="flag">
+  Skip dependency installation
+</ParamField>
+
+## Authentication
+
+<ParamField path="--header" type="string">
+  Custom HTTP header for source requests
+</ParamField>
+
+<ParamField path="--authentication-mode" type="string">
+  Authentication mode: `silent`, `silentPreferred`, `interactive`
+</ParamField>
+
+<ParamField path="--authentication-account" type="string">
+  Account to use for authentication
+</ParamField>
+
+## Examples
+
+List all available upgrades:
+```bash
+winget upgrade
+```
+
+Upgrade a specific package:
+```bash
+winget upgrade Microsoft.PowerToys
+```
+
+Upgrade all packages:
+```bash
+winget upgrade --all
+```
+
+Upgrade including unknown versions:
+```bash
+winget upgrade --all --include-unknown
+```
+
+Upgrade with silent installation:
+```bash
+winget upgrade Microsoft.PowerToys --silent
+```
+
+Upgrade to specific version:
+```bash
+winget upgrade Microsoft.PowerToys --version 0.71.0
+```
+
+Upgrade accepting all agreements:
+```bash
+winget upgrade --all --accept-package-agreements --accept-source-agreements
+```
+
+Force upgrade pinned package:
+```bash
+winget upgrade Microsoft.PowerToys --force
+```
+
+## Exit Codes
+
+- `0` - Success
+- `0x8A150001` - Package not found
+- `0x8A150002` - No applicable upgrade
+- `0x8A150011` - User cancelled
+- `0x8A15002C` - Package is pinned
+
+<Note>
+Without arguments, `winget upgrade` lists all packages with available updates but doesn't install them. Use `--all` to upgrade everything.
+</Note>
+
+<Note>
+Pinned packages are excluded from upgrades by default. Use `--force` to upgrade pinned packages.
+</Note>

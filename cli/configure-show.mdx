@@ -1,0 +1,114 @@
+---
+title: winget configure show
+description: Displays details of a configuration file
+---
+
+The `configure show` command displays detailed information about a configuration file without applying it.
+
+## Syntax
+
+```bash
+winget configure show [<file>] [options]
+```
+
+## Arguments
+
+<ParamField path="file" type="path">
+  Path to YAML configuration file or URL
+</ParamField>
+
+## Options
+
+<ParamField path="-f, --file" type="path">
+  Configuration file path or URL (alternative to positional argument)
+</ParamField>
+
+<ParamField path="-h, --history" type="string">
+  Show configuration from history by ID
+</ParamField>
+
+<ParamField path="--module-path" type="path">
+  Path to PowerShell modules directory
+</ParamField>
+
+<ParamField path="--processor-path" type="path">
+  Path to custom DSC processor
+</ParamField>
+
+## Examples
+
+Show configuration file:
+```bash
+winget configure show development-setup.yaml
+```
+
+Show from URL:
+```bash
+winget configure show https://example.com/config.yaml
+```
+
+Show from history:
+```bash
+winget configure show --history abc123
+```
+
+## Output Format
+
+Displays configuration metadata and resources:
+
+```
+Configuration: development-setup.yaml
+Version: 0.2.0
+
+Resources:
+  [1] Microsoft.WinGet.DSC/WinGetPackage
+      Description: Install Visual Studio Code
+      Settings:
+        id: Microsoft.VisualStudioCode
+        source: winget
+  
+  [2] PSDscResources/Registry
+      Description: Set system preference
+      Settings:
+        Key: HKLM:\Software\MyApp
+        ValueName: Setting
+        ValueData: Enabled
+
+Total Resources: 2
+```
+
+## Use Cases
+
+### Preview Configuration
+
+Inspect configuration before applying:
+
+```bash
+winget configure show setup.yaml
+```
+
+### Verify Syntax
+
+Validate configuration file is well-formed:
+
+```bash
+winget configure show config.yaml
+```
+
+### Review History
+
+Inspect previously applied configurations:
+
+```bash
+winget configure show --history abc123
+```
+
+## Exit Codes
+
+- `0` - Success
+- `0x8A150031` - Configuration file not found
+- `0x8A150032` - Configuration parsing failed
+
+<Note>
+The `show` command only displays configuration details and doesn't make any system changes.
+</Note>

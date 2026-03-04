@@ -1,0 +1,541 @@
+---
+title: Settings Configuration
+description: Configure WinGet behavior through the settings.json file
+---
+
+# Settings Configuration
+
+You can configure WinGet by editing the `settings.json` file. Running `winget settings` will open the file in the default JSON editor.
+
+## File Location
+
+The settings file is located at:
+
+**Packaged version (Microsoft Store):**
+```
+%LOCALAPPDATA%\Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState\settings.json
+```
+
+**Non-packaged version (built from source):**
+```
+%LOCALAPPDATA%\Microsoft\WinGet\Settings\settings.json
+```
+
+<Note>
+When creating a settings file from scratch, include the schema reference:
+```json
+{
+  "$schema": "https://aka.ms/winget-settings.schema.json"
+}
+```
+</Note>
+
+## Opening Settings
+
+Use the `winget settings` command to open the settings file in your default JSON editor:
+
+```bash
+winget settings
+```
+
+## Source Settings
+
+Control how WinGet updates package source repositories.
+
+### Auto Update Interval
+
+<ParamField path="source.autoUpdateIntervalInMinutes" type="integer" default="15">
+  Update interval for package sources in minutes. Set to `0` to disable automatic updates.
+</ParamField>
+
+```json
+{
+  "source": {
+    "autoUpdateIntervalInMinutes": 3
+  }
+}
+```
+
+<Note>
+Source updates only happen when a source is used. To manually update sources, use `winget source update`.
+</Note>
+
+## Visual Settings
+
+Customize the visual appearance of WinGet output.
+
+### Progress Bar
+
+<ParamField path="visual.progressBar" type="string" default="accent">
+  Style of the progress bar displayed during operations.
+</ParamField>
+
+**Available values:**
+
+| Value | Description | Version |
+|-------|-------------|----------|
+| `accent` | Use Windows Accent color | 1.0+ |
+| `retro` | Use current foreground terminal color | 1.0+ |
+| `rainbow` | Progress through rainbow colors | 1.0+ |
+| `sixel` | Use sixel images (requires compatible terminal) | 1.9+ |
+| `disabled` | No progress display | 1.9+ |
+
+```json
+{
+  "visual": {
+    "progressBar": "rainbow"
+  }
+}
+```
+
+<Note>
+You can disable progress for a single command using the `--no-progress` flag, which overrides this setting.
+</Note>
+
+### Path Anonymization
+
+<ParamField path="visual.anonymizeDisplayedPaths" type="boolean" default="true">
+  Replace known folder paths with environment variables in output.
+</ParamField>
+
+```json
+{
+  "visual": {
+    "anonymizeDisplayedPaths": true
+  }
+}
+```
+
+### Sixel Images
+
+<ParamField path="visual.enableSixels" type="boolean" default="false">
+  Enable output of sixel images in certain contexts.
+</ParamField>
+
+```json
+{
+  "visual": {
+    "enableSixels": true
+  }
+}
+```
+
+## Install Behavior
+
+Configure default installation behavior for packages.
+
+### Install Notes
+
+<ParamField path="installBehavior.disableInstallNotes" type="boolean" default="false">
+  Disable display of installation notes after successful installation.
+</ParamField>
+
+```json
+{
+  "installBehavior": {
+    "disableInstallNotes": true
+  }
+}
+```
+
+### Portable Package Directories
+
+<ParamField path="installBehavior.portablePackageUserRoot" type="string" default="%LOCALAPPDATA%/Microsoft/WinGet/Packages/">
+  Root directory for portable packages installed under User scope.
+</ParamField>
+
+<ParamField path="installBehavior.portablePackageMachineRoot" type="string" default="%PROGRAMFILES%/WinGet/Packages/">
+  Root directory for portable packages installed under Machine scope.
+</ParamField>
+
+<Warning>
+These paths must be absolute paths.
+</Warning>
+
+```json
+{
+  "installBehavior": {
+    "portablePackageUserRoot": "C:/Users/MyUser/Packages",
+    "portablePackageMachineRoot": "C:/Program Files/Packages/Portable"
+  }
+}
+```
+
+### Dependencies
+
+<ParamField path="installBehavior.skipDependencies" type="boolean" default="false">
+  Skip installation of package dependencies.
+</ParamField>
+
+```json
+{
+  "installBehavior": {
+    "skipDependencies": true
+  }
+}
+```
+
+### Archive Extraction
+
+<ParamField path="installBehavior.archiveExtractionMethod" type="string" default="shellApi">
+  Method used to extract installer archives.
+</ParamField>
+
+**Available values:**
+- `shellApi` - Use Windows Shell API
+- `tar` - Use tar executable (tar.exe)
+
+```json
+{
+  "installBehavior": {
+    "archiveExtractionMethod": "tar"
+  }
+}
+```
+
+### Preferences and Requirements
+
+<Accordion title="Understanding Preferences vs Requirements">
+  **Preferences** affect how available options are sorted when choosing installers. For example, preferring user scope but falling back to machine scope if unavailable.
+
+  **Requirements** filter options and may result in installation failure if no matching installer is found.
+
+  Command-line arguments override matching requirement settings for that command.
+</Accordion>
+
+<Warning>
+These settings only apply to `winget install` command, not `winget configure` or other commands.
+</Warning>
+
+### Scope Preference
+
+<ParamField path="installBehavior.preferences.scope" type="string" default="user">
+  Preferred installation scope.
+</ParamField>
+
+```json
+{
+  "installBehavior": {
+    "preferences": {
+      "scope": "user"
+    },
+    "requirements": {
+      "scope": "machine"
+    }
+  }
+}
+```
+
+### Locale Preference
+
+<ParamField path="installBehavior.preferences.locale" type="array">
+  Preferred installer locales using BCP47 language tags.
+</ParamField>
+
+```json
+{
+  "installBehavior": {
+    "preferences": {
+      "locale": ["en-US", "fr-FR"]
+    }
+  }
+}
+```
+
+### Architecture Preference
+
+<ParamField path="installBehavior.preferences.architectures" type="array">
+  Preferred architectures for package installation. Only compatible architectures can be selected.
+</ParamField>
+
+```json
+{
+  "installBehavior": {
+    "preferences": {
+      "architectures": ["x64", "arm64"]
+    }
+  }
+}
+```
+
+### Installer Type Preference
+
+<ParamField path="installBehavior.preferences.installerTypes" type="array">
+  Preferred installer types in priority order.
+</ParamField>
+
+**Available installer types:**
+`appx`, `burn`, `exe`, `font`, `inno`, `msi`, `msix`, `msstore`, `nullsoft`, `portable`, `wix`, `zip`
+
+```json
+{
+  "installBehavior": {
+    "preferences": {
+      "installerTypes": ["msi", "msix"]
+    }
+  }
+}
+```
+
+### Default Install Root
+
+<ParamField path="installBehavior.defaultInstallRoot" type="string">
+  Default installation location for packages that require one.
+</ParamField>
+
+```json
+{
+  "installBehavior": {
+    "defaultInstallRoot": "C:/installRoot"
+  }
+}
+```
+
+<Note>
+This setting is only used when a package manifest includes `InstallLocationRequired`. The package ID is appended to this root path.
+</Note>
+
+### Maximum Resumes
+
+<ParamField path="installBehavior.maxResumes" type="integer" default="3">
+  Maximum number of automatic command resumes.
+</ParamField>
+
+```json
+{
+  "installBehavior": {
+    "maxResumes": 3
+  }
+}
+```
+
+<Note>
+The resume behavior requires the experimental `resume` feature to be enabled.
+</Note>
+
+## Uninstall Behavior
+
+### Purge Portable Packages
+
+<ParamField path="uninstallBehavior.purgePortablePackage" type="boolean" default="false">
+  Remove all files and directories when uninstalling portable packages.
+</ParamField>
+
+```json
+{
+  "uninstallBehavior": {
+    "purgePortablePackage": true
+  }
+}
+```
+
+## Configure Behavior
+
+Settings for configuration file processing.
+
+### Default Module Root
+
+<ParamField path="configureBehavior.defaultModuleRoot" type="string" default="%LOCALAPPDATA%/Microsoft/WinGet/Configuration/Modules">
+  Root directory where PowerShell modules are installed when applying configurations.
+</ParamField>
+
+<Warning>
+This must be an absolute path.
+</Warning>
+
+```json
+{
+  "configureBehavior": {
+    "defaultModuleRoot": "C:/Program Files/Modules/"
+  }
+}
+```
+
+## Telemetry
+
+Control telemetry data collection.
+
+<ParamField path="telemetry.disable" type="boolean" default="false">
+  Disable all telemetry event writing.
+</ParamField>
+
+```json
+{
+  "telemetry": {
+    "disable": true
+  }
+}
+```
+
+## Logging
+
+Configure logging behavior and log file management.
+
+### Log Level
+
+<ParamField path="logging.level" type="string" default="info">
+  Logging detail level.
+</ParamField>
+
+**Available levels:** `verbose`, `info`, `warning`, `error`, `critical`
+
+```json
+{
+  "logging": {
+    "level": "verbose"
+  }
+}
+```
+
+<Note>
+The `--verbose-logs` command flag overrides this setting and always creates verbose logs.
+</Note>
+
+### Log Channels
+
+<ParamField path="logging.channels" type="array" default='["default"]'>
+  Specific logging channels to enable.
+</ParamField>
+
+**Available channels:** `fail`, `cli`, `sql`, `repo`, `yaml`, `core`, `test`, `config`, `default`, `all`
+
+```json
+{
+  "logging": {
+    "channels": ["default"]
+  }
+}
+```
+
+### Log File Management
+
+<ParamField path="logging.file.ageLimitInDays" type="integer" default="7">
+  Maximum age in days before log files are deleted. Set to `0` to disable.
+</ParamField>
+
+<ParamField path="logging.file.totalSizeLimitInMB" type="integer" default="128">
+  Maximum total size in MB for all log files. Oldest files deleted first. Set to `0` to disable.
+</ParamField>
+
+<ParamField path="logging.file.countLimit" type="integer" default="0">
+  Maximum number of log files to retain. Oldest files deleted first. Set to `0` to disable (default).
+</ParamField>
+
+<ParamField path="logging.file.individualSizeLimitInMB" type="integer" default="16">
+  Maximum size in MB for individual log files. Logs wrap when exceeded. Set to `0` to disable.
+</ParamField>
+
+```json
+{
+  "logging": {
+    "file": {
+      "ageLimitInDays": 7,
+      "totalSizeLimitInMB": 128,
+      "countLimit": 0,
+      "individualSizeLimitInMB": 16
+    }
+  }
+}
+```
+
+<Note>
+Automatic cleanup happens at the beginning of each WinGet process and only applies to the default log location.
+</Note>
+
+## Network Settings
+
+Configure network behavior for package downloads.
+
+### Downloader
+
+<ParamField path="network.downloader" type="string" default="default">
+  Download implementation to use.
+</ParamField>
+
+**Available options:**
+- `default` - Automatically chosen by WinGet
+- `wininet` - Use WinINet APIs
+- `do` - Use Delivery Optimization service
+
+<ParamField path="network.doProgressTimeoutInSeconds" type="integer" default="60">
+  Seconds to wait without progress before fallback (1-600).
+</ParamField>
+
+```json
+{
+  "network": {
+    "downloader": "do",
+    "doProgressTimeoutInSeconds": 60
+  }
+}
+```
+
+## Interactivity
+
+Control interactive prompts from WinGet.
+
+<ParamField path="interactivity.disable" type="boolean" default="false">
+  Prevent all interactive prompts from WinGet itself (not package installers).
+</ParamField>
+
+```json
+{
+  "interactivity": {
+    "disable": true
+  }
+}
+```
+
+<Note>
+This only affects prompts from WinGet, not from package installers.
+</Note>
+
+## Complete Example
+
+Here's a complete settings.json file with commonly used options:
+
+```json
+{
+  "$schema": "https://aka.ms/winget-settings.schema.json",
+  "source": {
+    "autoUpdateIntervalInMinutes": 15
+  },
+  "visual": {
+    "progressBar": "accent",
+    "anonymizeDisplayedPaths": true
+  },
+  "installBehavior": {
+    "preferences": {
+      "scope": "user",
+      "locale": ["en-US"],
+      "architectures": ["x64"]
+    },
+    "disableInstallNotes": false,
+    "skipDependencies": false
+  },
+  "uninstallBehavior": {
+    "purgePortablePackage": false
+  },
+  "telemetry": {
+    "disable": false
+  },
+  "network": {
+    "downloader": "default",
+    "doProgressTimeoutInSeconds": 60
+  },
+  "logging": {
+    "level": "info",
+    "channels": ["default"]
+  },
+  "experimentalFeatures": {
+    "directMSI": false,
+    "fonts": false,
+    "sourcePriority": false
+  }
+}
+```
+
+## See Also
+
+- [Experimental Features](/configuration/experimental-features) - Enable experimental WinGet features
+- [DSC Integration](/configuration/dsc-integration) - Use WinGet with Desired State Configuration

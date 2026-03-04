@@ -1,0 +1,789 @@
+---
+title: Configuration Files
+description: Customize WinGet behavior with settings.json configuration
+---
+
+# Configuration Files
+
+Configure WinGet to match your preferences and workflow by editing the `settings.json` file. This guide covers all available settings and common configuration patterns.
+
+## Accessing Settings
+
+### Opening the Settings File
+
+Quickly open settings in your default JSON editor:
+
+```bash
+winget settings
+```
+
+<Note>
+  If no JSON editor is configured, Windows will prompt you to select one. Notepad works fine for basic editing.
+</Note>
+
+### File Locations
+
+<CodeGroup>
+```text Packaged Version (Default)
+%LOCALAPPDATA%\Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState\settings.json
+```
+
+```text Non-Packaged Build from Source
+%LOCALAPPDATA%\Microsoft\WinGet\Settings\settings.json
+```
+</CodeGroup>
+
+### Creating a New Settings File
+
+If creating from scratch, always include the schema reference:
+
+```json
+{
+  "$schema": "https://aka.ms/winget-settings.schema.json"
+}
+```
+
+<Warning>
+  Settings files without the `$schema` property may not provide IntelliSense or validation in your editor.
+</Warning>
+
+## Source Settings
+
+### Auto-Update Interval
+
+Control how frequently WinGet checks for source updates:
+
+```json
+{
+  "source": {
+    "autoUpdateIntervalInMinutes": 3
+  }
+}
+```
+
+<Accordion title="Configuration Options">
+  - **Positive integer**: Update interval in minutes (checked only when source is used)
+  - **0**: Disable automatic updates
+  - **Default**: 15 minutes
+  
+  Manual updates are always available:
+  
+  ```bash
+  winget source update
+  ```
+</Accordion>
+
+## Visual Settings
+
+### Progress Bar Style
+
+Customize the appearance of progress indicators:
+
+```json
+{
+  "visual": {
+    "progressBar": "accent"
+  }
+}
+```
+
+<Accordion title="Available Styles">
+  | Value | Description | Version |
+  |-------|-------------|--------|
+  | `accent` | Uses Windows accent color (default) | 1.0 |
+  | `retro` | Uses current terminal foreground color | 1.0 |
+  | `rainbow` | Cycles through rainbow colors | 1.0 |
+  | `sixel` | Uses sixel images (requires Windows Terminal 1.22.2362+) | 1.9 |
+  | `disabled` | No progress display | 1.9 |
+  
+  <Note>
+    All styles except `disabled` send Virtual Terminal progress updates that supporting terminals can display.
+  </Note>
+</Accordion>
+
+Disable progress for a single command:
+
+```bash
+winget install --id Contoso.App --no-progress
+```
+
+### Anonymize Paths
+
+Replace known folder paths with environment variables in output:
+
+```json
+{
+  "visual": {
+    "anonymizeDisplayedPaths": true
+  }
+}
+```
+
+Example: `C:\Users\JohnDoe\AppData` becomes `%LOCALAPPDATA%`
+
+### Enable Sixels
+
+Enable sixel image output in supported contexts:
+
+```json
+{
+  "visual": {
+    "enableSixels": true
+  }
+}
+```
+
+## Install Behavior
+
+### Installation Notes
+
+Control whether installation notes appear after successful installs:
+
+```json
+{
+  "installBehavior": {
+    "disableInstallNotes": true
+  }
+}
+```
+
+### Portable Package Locations
+
+Customize where portable packages are installed:
+
+```json
+{
+  "installBehavior": {
+    "portablePackageUserRoot": "C:/Users/FooBar/Packages",
+    "portablePackageMachineRoot": "C:/Program Files/Packages/Portable"
+  }
+}
+```
+
+<Warning>
+  Paths must be absolute. Defaults:
+  - User: `%LOCALAPPDATA%/Microsoft/WinGet/Packages/`
+  - Machine: `%PROGRAMFILES%/WinGet/Packages/`
+</Warning>
+
+### Dependency Handling
+
+Skip installing package dependencies by default:
+
+```json
+{
+  "installBehavior": {
+    "skipDependencies": true
+  }
+}
+```
+
+### Archive Extraction Method
+
+Choose how installer archives are extracted:
+
+```json
+{
+  "installBehavior": {
+    "archiveExtractionMethod": "tar"
+  }
+}
+```
+
+<Accordion title="Available Methods">
+  - **`tar`**: Use tar.exe for extraction
+  - **`shellApi`**: Use Windows Shell API (default)
+</Accordion>
+
+### Preferences and Requirements
+
+<Note>
+  **Preferences** affect sorting/selection priority. **Requirements** filter options, potentially causing installation to fail if unmet.
+</Note>
+
+#### Scope Preference
+
+```json
+{
+  "installBehavior": {
+    "preferences": {
+      "scope": "user"
+    },
+    "requirements": {
+      "scope": "user"
+    }
+  }
+}
+```
+
+- **Preference**: Tries user scope first, falls back to machine
+- **Requirement**: Only accepts user scope installers
+
+#### Locale Preference
+
+Prefer specific installer locales:
+
+```json
+{
+  "installBehavior": {
+    "preferences": {
+      "locale": ["en-US", "fr-FR"]
+    }
+  }
+}
+```
+
+#### Architecture Preferences
+
+Prioritize specific architectures:
+
+```json
+{
+  "installBehavior": {
+    "preferences": {
+      "architectures": ["x64", "arm64"]
+    }
+  }
+}
+```
+
+<Warning>
+  Only architectures compatible with your system can be selected.
+</Warning>
+
+#### Installer Type Priority
+
+Define preferred installer types in order:
+
+```json
+{
+  "installBehavior": {
+    "preferences": {
+      "installerTypes": ["msi", "msix", "portable"]
+    }
+  }
+}
+```
+
+<Accordion title="Supported Installer Types">
+  `appx`, `burn`, `exe`, `font`, `inno`, `msi`, `msix`, `msstore`, `nullsoft`, `portable`, `wix`, `zip`
+  
+  <Note>
+    The first matching type in your list will be preferred. Without this setting, WinGet uses the first type listed in the manifest.
+  </Note>
+</Accordion>
+
+### Default Install Root
+
+Set default location for packages requiring install paths:
+
+```json
+{
+  "installBehavior": {
+    "defaultInstallRoot": "C:/installRoot"
+  }
+}
+```
+
+The package ID is automatically appended to this path.
+
+### Maximum Resumes
+
+Configure automatic command resume attempts:
+
+```json
+{
+  "installBehavior": {
+    "maxResumes": 3
+  }
+}
+```
+
+<Note>
+  Requires the `resume` experimental feature to be enabled.
+</Note>
+
+## Uninstall Behavior
+
+### Purge Portable Packages
+
+Remove all files when uninstalling portable packages:
+
+```json
+{
+  "uninstallBehavior": {
+    "purgePortablePackage": true
+  }
+}
+```
+
+<Accordion title="Behavior Details">
+  - **`false`** (default): Only removes the executable
+  - **`true`**: Removes all files and directories related to the portable package
+</Accordion>
+
+## Configure Behavior
+
+### Default Module Root
+
+Set where configuration modules are installed:
+
+```json
+{
+  "configureBehavior": {
+    "defaultModuleRoot": "C:/Program Files/Modules/"
+  }
+}
+```
+
+<Note>
+  Default: `%LOCALAPPDATA%/Microsoft/WinGet/Configuration/Modules`
+</Note>
+
+## Telemetry
+
+### Disable Telemetry
+
+Prevent WinGet from writing ETW events:
+
+```json
+{
+  "telemetry": {
+    "disable": true
+  }
+}
+```
+
+<Note>
+  See the [privacy statement](https://github.com/microsoft/winget-cli/blob/master/PRIVACY.md) for details on data collection.
+</Note>
+
+## Logging
+
+### Log Level
+
+Control logging verbosity:
+
+```json
+{
+  "logging": {
+    "level": "verbose"
+  }
+}
+```
+
+<Accordion title="Available Levels">
+  - `verbose`: Maximum detail
+  - `info`: Standard information (default)
+  - `warning`: Warnings and errors only
+  - `error`: Errors only
+  - `critical`: Critical issues only
+  
+  Override with command-line flag:
+  
+  ```bash
+  winget install --id Contoso.App --verbose-logs
+  ```
+</Accordion>
+
+### Log Channels
+
+Filter which log channels are written:
+
+```json
+{
+  "logging": {
+    "channels": ["CORE", "REPO"]
+  }
+}
+```
+
+<Accordion title="Special Channel Values">
+  - **`default`**: Default set of channels
+  - **`all`**: All available channels
+  
+  Channel identifiers can be found in log files:
+  
+  ```text
+  2023-12-06 19:17:07.988 [CORE] WinGet, version [1.7.0-preview]
+  ```
+</Accordion>
+
+### File Management
+
+Configure automatic log file cleanup:
+
+```json
+{
+  "logging": {
+    "file": {
+      "ageLimitInDays": 7,
+      "totalSizeLimitInMB": 128,
+      "countLimit": 0,
+      "individualSizeLimitInMB": 16
+    }
+  }
+}
+```
+
+<Accordion title="Setting Details">
+  | Setting | Description | Default |
+  |---------|-------------|--------|
+  | `ageLimitInDays` | Maximum age of log files | 7 days |
+  | `totalSizeLimitInMB` | Maximum total size of all logs | 128 MB |
+  | `countLimit` | Maximum number of log files (0 = disabled) | 0 |
+  | `individualSizeLimitInMB` | Max size per file before wrapping | 16 MB |
+  
+  <Note>
+    Set any limit to 0 to disable that constraint. Cleanup happens at process start.
+  </Note>
+</Accordion>
+
+## Network Settings
+
+### Downloader Selection
+
+Choose which download engine to use:
+
+```json
+{
+  "network": {
+    "downloader": "do",
+    "doProgressTimeoutInSeconds": 60
+  }
+}
+```
+
+<Accordion title="Downloader Options">
+  - **`default`**: WinGet decides (recommended)
+  - **`wininet`**: Windows WinINet APIs
+  - **`do`**: Delivery Optimization service
+  
+  **Timeout Settings:**
+  - `doProgressTimeoutInSeconds`: Seconds to wait without progress before fallback
+  - Range: 1-600 seconds
+  - Default: 60 seconds
+</Accordion>
+
+## Interactivity
+
+### Disable Interactive Prompts
+
+Prevent all interactive prompts from WinGet:
+
+```json
+{
+  "interactivity": {
+    "disable": true
+  }
+}
+```
+
+<Warning>
+  This only affects WinGet prompts, not installer UIs. Use `--silent` for installer control.
+</Warning>
+
+## Experimental Features
+
+Enable preview features for testing:
+
+```json
+{
+  "experimentalFeatures": {
+    "directMSI": true,
+    "resume": true,
+    "fonts": true,
+    "sourcePriority": true
+  }
+}
+```
+
+### Direct MSI Installation
+
+Install MSI packages using MSI APIs instead of msiexec:
+
+```json
+{
+  "experimentalFeatures": {
+    "directMSI": true
+  }
+}
+```
+
+<Note>
+  Already in effect for silent installations requiring elevation.
+</Note>
+
+### Resume Support
+
+Enable command resumption after failures:
+
+```json
+{
+  "experimentalFeatures": {
+    "resume": true
+  }
+}
+```
+
+Configure in conjunction with `installBehavior.maxResumes`.
+
+### Font Package Support
+
+Enable font family management:
+
+```json
+{
+  "experimentalFeatures": {
+    "fonts": true
+  }
+}
+```
+
+List installed fonts:
+
+```bash
+winget font list
+```
+
+### Source Priority
+
+Assign priority values to sources:
+
+```json
+{
+  "experimentalFeatures": {
+    "sourcePriority": true
+  }
+}
+```
+
+<Note>
+  Higher priority sources appear earlier in search results. Match quality and field matching still take precedence.
+</Note>
+
+## Complete Configuration Example
+
+A comprehensive settings file combining common configurations:
+
+```json
+{
+  "$schema": "https://aka.ms/winget-settings.schema.json",
+  
+  "source": {
+    "autoUpdateIntervalInMinutes": 30
+  },
+  
+  "visual": {
+    "progressBar": "accent",
+    "anonymizeDisplayedPaths": true
+  },
+  
+  "installBehavior": {
+    "disableInstallNotes": false,
+    "portablePackageUserRoot": "C:/Users/Developer/Apps",
+    "skipDependencies": false,
+    "preferences": {
+      "scope": "user",
+      "locale": ["en-US"],
+      "architectures": ["x64", "x86"],
+      "installerTypes": ["msix", "msi", "exe"]
+    },
+    "defaultInstallRoot": "C:/CustomApps",
+    "maxResumes": 3
+  },
+  
+  "uninstallBehavior": {
+    "purgePortablePackage": false
+  },
+  
+  "telemetry": {
+    "disable": false
+  },
+  
+  "logging": {
+    "level": "info",
+    "channels": ["default"],
+    "file": {
+      "ageLimitInDays": 14,
+      "totalSizeLimitInMB": 256,
+      "individualSizeLimitInMB": 32
+    }
+  },
+  
+  "network": {
+    "downloader": "default",
+    "doProgressTimeoutInSeconds": 90
+  },
+  
+  "interactivity": {
+    "disable": false
+  },
+  
+  "experimentalFeatures": {
+    "directMSI": false,
+    "resume": true,
+    "fonts": false,
+    "sourcePriority": true
+  }
+}
+```
+
+## Configuration Scenarios
+
+<Accordion title="Developer Workstation">
+  ```json
+  {
+    "$schema": "https://aka.ms/winget-settings.schema.json",
+    "installBehavior": {
+      "preferences": {
+        "scope": "user",
+        "installerTypes": ["portable", "msix", "msi"]
+      },
+      "portablePackageUserRoot": "C:/Dev/Tools"
+    },
+    "logging": {
+      "level": "verbose"
+    },
+    "experimentalFeatures": {
+      "resume": true,
+      "sourcePriority": true
+    }
+  }
+  ```
+</Accordion>
+
+<Accordion title="Enterprise Deployment">
+  ```json
+  {
+    "$schema": "https://aka.ms/winget-settings.schema.json",
+    "source": {
+      "autoUpdateIntervalInMinutes": 60
+    },
+    "installBehavior": {
+      "preferences": {
+        "scope": "machine"
+      },
+      "disableInstallNotes": true
+    },
+    "telemetry": {
+      "disable": true
+    },
+    "interactivity": {
+      "disable": true
+    }
+  }
+  ```
+</Accordion>
+
+<Accordion title="Minimal Resource Usage">
+  ```json
+  {
+    "$schema": "https://aka.ms/winget-settings.schema.json",
+    "visual": {
+      "progressBar": "disabled"
+    },
+    "logging": {
+      "level": "error",
+      "file": {
+        "ageLimitInDays": 3,
+        "totalSizeLimitInMB": 32,
+        "individualSizeLimitInMB": 8
+      }
+    },
+    "source": {
+      "autoUpdateIntervalInMinutes": 1440
+    },
+    "telemetry": {
+      "disable": true
+    }
+  }
+  ```
+</Accordion>
+
+## Validation and Testing
+
+### Verify Settings
+
+After editing, test that settings are valid:
+
+```bash
+winget --version
+```
+
+If settings are invalid, WinGet will display an error.
+
+### IntelliSense Support
+
+Use VS Code or editors with JSON schema support:
+
+1. Open `settings.json` in VS Code
+2. Verify schema line is present
+3. Get autocomplete suggestions as you type
+
+### Schema Validation
+
+Your editor should validate against the schema automatically. Look for:
+
+- Red squiggly underlines for errors
+- Yellow highlights for warnings
+- Hover tooltips for field descriptions
+
+## Troubleshooting
+
+<Accordion title="Settings Not Taking Effect">
+  1. Verify file location matches your WinGet installation type
+  2. Check JSON syntax is valid (no trailing commas, proper quotes)
+  3. Restart terminal/command prompt
+  4. Check for Group Policy overrides (see [Group Policy Guide](/guides/group-policy))
+</Accordion>
+
+<Accordion title="Settings File Corruption">
+  Delete or rename the file and run:
+  
+  ```bash
+  winget settings
+  ```
+  
+  This creates a fresh file with schema reference.
+</Accordion>
+
+<Accordion title="Permission Errors">
+  Ensure your user account has write access to the settings directory. For packaged versions, this should be automatic.
+</Accordion>
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Always Include Schema" icon="file-code">
+    The `$schema` property enables validation and autocomplete in editors.
+  </Card>
+  
+  <Card title="Start Small" icon="seedling">
+    Begin with a few settings and add more as needed. Don't copy entire example configs blindly.
+  </Card>
+  
+  <Card title="Use Comments Sparingly" icon="comment">
+    JSON doesn't support comments. Use external documentation instead.
+  </Card>
+  
+  <Card title="Test Changes" icon="vial">
+    Always test setting changes with simple commands before automation.
+  </Card>
+</CardGroup>
+
+## Related Resources
+
+<CardGroup cols={3}>
+  <Card title="Package Management" href="/guides/package-management" icon="box">
+    Learn installation and upgrade workflows
+  </Card>
+  
+  <Card title="Group Policy" href="/guides/group-policy" icon="shield">
+    Understand policy overrides for settings
+  </Card>
+  
+  <Card title="Private Sources" href="/guides/private-sources" icon="building">
+    Configure custom package sources
+  </Card>
+</CardGroup>

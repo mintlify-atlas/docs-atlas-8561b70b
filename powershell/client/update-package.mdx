@@ -1,0 +1,342 @@
+---
+title: Update-WinGetPackage
+description: Update packages to newer versions
+---
+
+Updates a package from the pipeline or from the local system to a newer version.
+
+## Syntax
+
+```powershell
+Update-WinGetPackage
+    [-PSCatalogPackage <PSCatalogPackage>]
+    [-Id <string>]
+    [-Name <string>]
+    [-Moniker <string>]
+    [-Source <string>]
+    [-Query <string[]>]
+    [-Version <string>]
+    [-MatchOption <PSPackageFieldMatchOption>]
+    [-Mode <PSPackageInstallMode>]
+    [-Scope <PSPackageInstallScope>]
+    [-Architecture <PSProcessorArchitecture>]
+    [-InstallerType <PSPackageInstallerType>]
+    [-Override <string>]
+    [-Custom <string>]
+    [-Location <string>]
+    [-Log <string>]
+    [-Header <string>]
+    [-AllowHashMismatch]
+    [-Force]
+    [-SkipDependencies]
+    [-IncludeUnknown]
+    [-WhatIf]
+    [-Confirm]
+    [<CommonParameters>]
+```
+
+## Description
+
+The `Update-WinGetPackage` cmdlet updates an installed package to a newer version. You can specify packages by ID, name, moniker, or by passing a package object from `Get-WinGetPackage`. If no version is specified, updates to the latest available version.
+
+## Parameters
+
+<ParamField path="PSCatalogPackage" type="PSCatalogPackage">
+  The package object to update. This parameter accepts pipeline input from `Get-WinGetPackage`.
+  
+  **Aliases:** InputObject  
+  **Pipeline Input:** true  
+  **Parameter Set:** GivenSet
+</ParamField>
+
+<ParamField path="Id" type="string">
+  The package identifier to match against. Supports wildcard matching based on the MatchOption parameter.
+  
+  **Pipeline Input:** true (by property name)  
+  **Parameter Set:** FoundSet
+</ParamField>
+
+<ParamField path="Name" type="string">
+  The package name to match against. Supports wildcard matching based on the MatchOption parameter.
+  
+  **Pipeline Input:** true (by property name)  
+  **Parameter Set:** FoundSet
+</ParamField>
+
+<ParamField path="Moniker" type="string">
+  The package moniker to match against. Monikers are short, memorable names for packages.
+  
+  **Pipeline Input:** true (by property name)  
+  **Parameter Set:** FoundSet
+</ParamField>
+
+<ParamField path="Source" type="string">
+  The name of the source to search for package updates. If not specified, searches all configured sources.
+  
+  **Pipeline Input:** true (by property name)  
+  **Parameter Set:** FoundSet
+</ParamField>
+
+<ParamField path="Query" type="string[]">
+  One or more strings that match against all fields of a package. Use for general search.
+  
+  **Pipeline Input:** true (by property name, remaining arguments)  
+  **Parameter Set:** FoundSet  
+  **Position:** 0
+</ParamField>
+
+<ParamField path="Version" type="string">
+  The specific version to update to. If not specified, updates to the latest version.
+  
+  **Pipeline Input:** true (by property name)
+</ParamField>
+
+<ParamField path="MatchOption" type="PSPackageFieldMatchOption" default="EqualsCaseInsensitive">
+  Controls how package fields are matched. Valid values:
+  - `Equals` - Exact match (case sensitive)
+  - `EqualsCaseInsensitive` - Exact match (case insensitive)
+  - `StartsWithCaseInsensitive` - Starts with match
+  - `ContainsCaseInsensitive` - Contains match
+  
+  **Pipeline Input:** true (by property name)  
+  **Parameter Set:** FoundSet
+</ParamField>
+
+<ParamField path="Mode" type="PSPackageInstallMode" default="Default">
+  The installation mode for the update. Valid values:
+  - `Default` - Use the package's default install mode
+  - `Silent` - Silent installation with no UI
+  - `Interactive` - Interactive installation with UI
+  
+  **Pipeline Input:** true (by property name)
+</ParamField>
+
+<ParamField path="Scope" type="PSPackageInstallScope" default="Any">
+  The installation scope. Valid values:
+  - `Any` - Install to any available scope
+  - `User` - Install for current user only
+  - `Machine` - Install for all users (requires admin)
+  
+  **Pipeline Input:** true (by property name)
+</ParamField>
+
+<ParamField path="Architecture" type="PSProcessorArchitecture" default="Default">
+  The processor architecture to install. Valid values:
+  - `Default` - Use default architecture
+  - `X86` - 32-bit x86
+  - `X64` - 64-bit x64
+  - `Arm` - ARM
+  - `Arm64` - ARM64
+  
+  **Pipeline Input:** true (by property name)
+</ParamField>
+
+<ParamField path="InstallerType" type="PSPackageInstallerType" default="Default">
+  The installer type to use. Valid values include:
+  - `Default` - Use package's default installer
+  - `Exe` - Executable installer
+  - `Msi` - Windows Installer package
+  - `Msix` - MSIX package
+  
+  **Pipeline Input:** true (by property name)
+</ParamField>
+
+<ParamField path="Override" type="string">
+  Override arguments to pass to the installer, replacing default arguments.
+  
+  **Pipeline Input:** true (by property name)
+</ParamField>
+
+<ParamField path="Custom" type="string">
+  Additional custom arguments to pass to the installer in addition to defaults.
+  
+  **Pipeline Input:** true (by property name)
+</ParamField>
+
+<ParamField path="Location" type="string">
+  The installation directory. Path can be relative or absolute.
+  
+  **Pipeline Input:** true (by property name)
+</ParamField>
+
+<ParamField path="Log" type="string">
+  Path to the log file. The installer's output will be logged to this file.
+  
+  **Pipeline Input:** true (by property name)
+</ParamField>
+
+<ParamField path="Header" type="string">
+  Optional HTTP header to pass to REST-based sources.
+  
+  **Pipeline Input:** true (by property name)
+</ParamField>
+
+<ParamField path="AllowHashMismatch" type="switch">
+  Skip the installer hash validation check. Use with caution.
+  
+  **Pipeline Input:** true (by property name)
+</ParamField>
+
+<ParamField path="Force" type="switch">
+  Continue installation upon non-security-related failures.
+  
+  **Pipeline Input:** true (by property name)
+</ParamField>
+
+<ParamField path="SkipDependencies" type="switch">
+  Skip installing package dependencies.
+  
+  **Pipeline Input:** true (by property name)
+</ParamField>
+
+<ParamField path="IncludeUnknown" type="switch">
+  Include packages with unknown versions in the update. By default, packages with unknown versions are skipped.
+  
+  **Pipeline Input:** true (by property name)
+</ParamField>
+
+<ParamField path="WhatIf" type="switch">
+  Shows what would happen if the cmdlet runs without actually executing it.
+</ParamField>
+
+<ParamField path="Confirm" type="switch">
+  Prompts for confirmation before executing the update.
+</ParamField>
+
+## Outputs
+
+<ResponseField name="PSInstallResult" type="object">
+  The result of the update operation.
+  
+  <Expandable title="properties">
+    <ResponseField name="Id" type="string">
+      The package identifier.
+    </ResponseField>
+    
+    <ResponseField name="Name" type="string">
+      The package name.
+    </ResponseField>
+    
+    <ResponseField name="Source" type="string">
+      The source name.
+    </ResponseField>
+    
+    <ResponseField name="Status" type="string">
+      The update status (Ok, DownloadError, InstallError, etc.).
+    </ResponseField>
+    
+    <ResponseField name="InstallerErrorCode" type="uint">
+      The installer's exit code.
+    </ResponseField>
+    
+    <ResponseField name="ExtendedErrorCode" type="Exception">
+      Extended error information if the update failed.
+    </ResponseField>
+    
+    <ResponseField name="RebootRequired" type="bool">
+      Whether a reboot is required to complete the update.
+    </ResponseField>
+    
+    <ResponseField name="CorrelationData" type="string">
+      Correlation data for telemetry.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Examples
+
+### Example 1: Update by ID
+
+```powershell
+Update-WinGetPackage -Id Microsoft.PowerToys
+```
+
+Updates PowerToys to the latest version.
+
+### Example 2: Update to Specific Version
+
+```powershell
+Update-WinGetPackage -Id Microsoft.PowerToys -Version 0.71.0
+```
+
+Updates PowerToys to a specific version.
+
+### Example 3: Update from Pipeline
+
+```powershell
+Get-WinGetPackage -Id Microsoft.PowerToys | Update-WinGetPackage
+```
+
+Gets an installed package and updates it via the pipeline.
+
+### Example 4: Update All Packages
+
+```powershell
+Get-WinGetPackage | Where-Object { $_.IsUpdateAvailable } | Update-WinGetPackage
+```
+
+Updates all packages that have available updates.
+
+### Example 5: Update with Logging
+
+```powershell
+Update-WinGetPackage -Id Microsoft.PowerToys -Log "C:\Logs\powertoys-update.log"
+```
+
+Updates PowerToys and logs the output to a file.
+
+### Example 6: Update with Custom Arguments
+
+```powershell
+Update-WinGetPackage -Id Microsoft.VisualStudioCode -Custom "/NORESTART"
+```
+
+Updates Visual Studio Code with custom installer arguments.
+
+### Example 7: Update Including Unknown Versions
+
+```powershell
+Update-WinGetPackage -Id CustomApp -IncludeUnknown
+```
+
+Updates a package even if the current version is unknown.
+
+### Example 8: Silent Update
+
+```powershell
+Update-WinGetPackage -Id Microsoft.PowerToys -Mode Silent
+```
+
+Updates PowerToys silently without showing UI.
+
+### Example 9: Test Update with WhatIf
+
+```powershell
+Update-WinGetPackage -Id Microsoft.PowerToys -WhatIf
+```
+
+Shows what would happen without actually updating.
+
+### Example 10: Update with Force
+
+```powershell
+Update-WinGetPackage -Id Microsoft.PowerToys -Force
+```
+
+Updates PowerToys, continuing on non-critical errors.
+
+## Notes
+
+- **Alias:** `udwgp`
+- Supports `-WhatIf` and `-Confirm` parameters
+- Accepts pipeline input from `Get-WinGetPackage`
+- Default `MatchOption` is `EqualsCaseInsensitive` for single package operations
+- Use `-IncludeUnknown` to update packages with unknown installed versions
+- The update process uses the same installer as the initial installation
+
+## Related Links
+
+- [Install-WinGetPackage](/powershell/client/install-package)
+- [Uninstall-WinGetPackage](/powershell/client/uninstall-package)
+- [Get-WinGetPackage](/powershell/client/get-package)
+- [Find-WinGetPackage](/powershell/client/find-package)

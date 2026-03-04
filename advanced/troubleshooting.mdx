@@ -1,0 +1,236 @@
+---
+title: Troubleshooting
+description: Common issues and solutions for Windows Package Manager
+---
+
+## How do I get Windows Package Manager?
+
+### Prerequisites
+
+<Steps>
+  <Step title="Check Windows Version">
+    WinGet requires Windows 10 version 1809 (October 2018 Update) or later.
+    
+    [Check your version of Windows](https://support.microsoft.com/windows/see-which-version-of-windows-10-you-have-12d35019-4da9-0cb1-ba47-f8b031b712ad)
+  </Step>
+  
+  <Step title="Install App Installer">
+    Install [App Installer](https://apps.microsoft.com/detail/9nblggh4nns1) from the Microsoft Store. This is required to install MSIX packages on Windows 10.
+    
+    <Note>Windows Package Manager is shipped with later versions of App Installer.</Note>
+  </Step>
+</Steps>
+
+### Stable Releases
+
+The first stable release was v1.0.11451. This release was not published as an automatic update to provide enterprise customers sufficient time to configure Group Policy.
+
+You can install the [latest stable release](https://github.com/microsoft/winget-cli/releases/latest/) directly from the GitHub repository. These packages are signed and will receive automatic updates if IT Policy does not block the Microsoft Store.
+
+### Developer Releases (Pre-Release)
+
+<Warning>
+  There is a known problem restoring the client to the latest stable App Installer release. Latest stable builds and instructions will be provided once available.
+</Warning>
+
+To receive pre-release builds:
+
+1. [Sign up](http://aka.ms/winget-InsiderProgram) for the Windows Package Manager Insider program
+2. Wait for manual approval (may take a few days after email notification)
+3. Install any [release](https://github.com/microsoft/winget-cli/releases/) including pre-release builds from GitHub
+
+<Note>
+  - Insiders receive updates to the latest build (stable or pre-release) if IT Policy allows
+  - Other customers only receive stable build updates
+  - Only Windows Insider DEV channel receives pre-release builds after v1.0.11451
+</Note>
+
+### Machine-wide Provisioning
+
+To provision WinGet machine-wide or for each new user:
+
+```powershell
+Add-AppxProvisionedPackage -online `
+  -PackagePath <desktop AppInstaller msixbundle package path> `
+  -LicensePath <license path> `
+  -DependencyPackagePath <Microsoft.VCLibs package path>
+```
+
+<Note>This depends on the [Microsoft.VCLibs](https://docs.microsoft.com/troubleshoot/cpp/c-runtime-packages-desktop-bridge) desktop framework package.</Note>
+
+After provisioning, users need to log into their Windows account to register and use the package.
+
+## Common Issues
+
+<AccordionGroup>
+  <Accordion title="winget command exits with no message">
+    If no output is displayed, your WinGet version may be using a retired Content Delivery Network (CDN).
+    
+    **Check version:**
+    ```bash
+    winget --info
+    ```
+    
+    If version is lower than `1.6.3482`, follow these steps:
+    
+    <Steps>
+      <Step title="Install Latest Version">
+        Choose one method:
+        - Install [App Installer](https://apps.microsoft.com/detail/9NBLGGH4NNS1) from Microsoft Store
+        - Install MSIX package from [GitHub releases](https://github.com/microsoft/winget-cli/releases)
+        - Install from https://aka.ms/getwinget
+      </Step>
+      
+      <Step title="Force Source Update">
+        ```bash
+        winget source update
+        ```
+      </Step>
+    </Steps>
+    
+    If problem persists, open an issue with your Windows and App Installer versions.
+  </Accordion>
+  
+  <Accordion title="winget command not recognized">
+    **CMD Error:**
+    ```
+    The system cannot execute the specified program.
+    ```
+    or
+    ```
+    'winget' is not recognized as an internal or external command,
+    operable program or batch file.
+    ```
+    
+    **PowerShell Error:**
+    ```
+    winget : The term 'winget' is not recognized as the name of a cmdlet, function, script file, or operable program.
+    ```
+    
+    ### Troubleshooting Steps
+    
+    <Steps>
+      <Step title="Check App Installer Version">
+        Verify App Installer version is greater than 1.11.11451:
+        ```powershell
+        Get-AppxPackage microsoft.desktopappinstaller
+        ```
+      </Step>
+      
+      <Step title="Enable App Execution Alias">
+        Go to Settings → Apps & features → App execution aliases and enable the Windows Package Manager alias.
+      </Step>
+      
+      <Step title="Add PATH Environment Variable">
+        Add `%userprofile%\AppData\Local\Microsoft\WindowsApps` to PATH.
+        
+        Verify by running:
+        ```cmd
+        %LOCALAPPDATA%\Microsoft\WindowsApps\winget
+        ```
+        or in PowerShell:
+        ```powershell
+        & "$env:LOCALAPPDATA\Microsoft\WindowsApps\winget"
+        ```
+      </Step>
+      
+      <Step title="Re-register App Installer (if on different user account)">
+        Get the PackageFullName:
+        ```powershell
+        Get-AppxPackage Microsoft.DesktopAppInstaller | Select Name, PackageFullName
+        ```
+        
+        Re-register the package:
+        ```powershell
+        Add-AppxPackage -register "C:\Program Files\WindowsApps\{PackageFullName}\appxmanifest.xml" -DisableDevelopmentMode
+        ```
+        
+        Toggle the App Execution Alias again.
+      </Step>
+    </Steps>
+  </Accordion>
+</AccordionGroup>
+
+## Common Errors
+
+<AccordionGroup>
+  <Accordion title="Error 0x80072efd - Network Connection Error">
+    This error relates to networking and maps to `ERROR_INTERNET_CANNOT_CONNECT`. It could be related to TLS (Transport Layer Security).
+    
+    **Solutions:**
+    - Enable TLS 1.2
+    - Flush your DNS cache: [Instructions on Microsoft Learn](https://learn.microsoft.com/windows-server/administration/windows-commands/ipconfig)
+  </Accordion>
+  
+  <Accordion title="Error 0x801901a0 - Delivery Optimization Error">
+    Configure WinGet to use the standard `WININET` library instead of Delivery Optimization.
+    
+    Add to your [settings file](/configuration/settings):
+    ```json
+    {
+      "network": {
+        "downloader": "wininet"
+      }
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Error 0x80d03002 - Delivery Optimization Error">
+    Configure WinGet to use the standard `WININET` library instead of Delivery Optimization.
+    
+    Add to your [settings file](/configuration/settings):
+    ```json
+    {
+      "network": {
+        "downloader": "wininet"
+      }
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Error 0x80070490 - Element Not Found">
+    Error message:
+    ```
+    Install failed: error 0x80070490: Opening the package from location appxbundle_Name.appxbundle failed.
+    0x80070490 : Element not found.
+    ```
+    
+    **Solution:**
+    1. Install the [KB5005565](https://support.microsoft.com/topic/september-14-2021-kb5005565-os-builds-19041-1237-19042-1237-and-19043-1237-292cf8ed-f97b-4cd8-9883-32b71e3e6b44) update
+    2. Reboot your machine
+    3. Try installing the appxbundle again
+  </Accordion>
+  
+  <Accordion title="Package Name Not Rendering on Windows 11 Pro (Azure)">
+    When updating Microsoft.DesktopAppInstaller from version 1.0.42251.0 on Windows 11 Pro image in Azure, the package name title might not render correctly.
+    
+    **Workaround:** Install the latest Microsoft.DesktopAppInstaller using WinGet itself.
+  </Accordion>
+  
+  <Accordion title="Failed to Update Source: winget">
+    The WinGet Community repository requires network connectivity to `https://cdn.winget.microsoft.com/cache`.
+    
+    **First, try:**
+    ```bash
+    winget source update
+    ```
+    
+    **If on WinGet 1.10 or newer:**
+    1. Uninstall the current source "Windows Package Manager Source (winget) V2"
+    2. Run another winget command, or
+    3. Manually install from: https://cdn.winget.microsoft.com/cache/source2.msix
+    
+    <Note>You may need to download this using "In Private" browsing if you encounter a 404 error.</Note>
+  </Accordion>
+</AccordionGroup>
+
+## Getting Help
+
+If these troubleshooting steps don't resolve your issue:
+
+1. Check the [GitHub Issues](https://github.com/microsoft/winget-cli/issues) for similar problems
+2. Open a new issue with:
+   - Windows version
+   - App Installer version
+   - Complete error message
+   - Steps to reproduce

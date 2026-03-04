@@ -1,0 +1,256 @@
+---
+title: Building from Source
+description: Developer guide for building Windows Package Manager from source code
+---
+
+## Prerequisites
+
+<Note>Building WinGet from source requires Windows 10 1809 (17763) or later.</Note>
+
+### System Requirements
+
+<Steps>
+  <Step title="Enable Developer Mode">
+    [Enable Developer Mode](https://docs.microsoft.com/windows/uwp/get-started/enable-your-device-for-development) on your Windows machine.
+  </Step>
+  
+  <Step title="Install Visual Studio 2022">
+    Download and install [Visual Studio 2022](https://visualstudio.microsoft.com/downloads/)
+    
+    Or use WinGet:
+    ```bash
+    winget install Microsoft.VisualStudio.2022.Community
+    ```
+    
+    <Note>You may need to adjust workloads via Tools → Get Tools and Features after installation.</Note>
+  </Step>
+  
+  <Step title="Install Required Workloads">
+    Install these Visual Studio workloads:
+    - .NET Desktop Development
+    - Desktop Development with C++
+    - Universal Windows Platform Development
+    
+    <Note>Check the [.vsconfig file](https://github.com/microsoft/winget-cli/blob/master/.vsconfig) for the complete components list.</Note>
+  </Step>
+  
+  <Step title="Install Windows SDK">
+    Install [Windows SDK for Windows 11 (10.0.26100)](https://developer.microsoft.com/en-us/windows/downloads/sdk-archive/)
+    
+    Or use WinGet:
+    ```bash
+    winget install Microsoft.WindowsSDK.10.0.26100
+    ```
+    
+    Or via Visual Studio:
+    - Go to Tools → Get Tools and Features
+    - Select Individual Components
+    - Find Windows 10 SDK (10.0.26100.0)
+  </Step>
+  
+  <Step title="Install Visual Studio Extension">
+    Install [Microsoft Visual Studio Installer Projects](https://marketplace.visualstudio.com/items?itemName=VisualStudioClient.MicrosoftVisualStudio2022InstallerProjects)
+  </Step>
+</Steps>
+
+## Building the Client
+
+<Steps>
+  <Step title="Clone the Repository">
+    ```bash
+    git clone https://github.com/microsoft/winget-cli.git
+    cd winget-cli
+    ```
+  </Step>
+  
+  <Step title="Configure Your System">
+    Run the configuration from the project root (so relative paths resolve correctly).
+    
+    Choose based on your Visual Studio edition:
+    
+    <CodeGroup>
+    ```bash Community
+    winget configure .config/configuration.winget
+    ```
+    
+    ```bash Professional
+    winget configure .config/configuration.vsProfessional.winget
+    ```
+    
+    ```bash Enterprise
+    winget configure .config/configuration.vsEnterprise.winget
+    ```
+    </CodeGroup>
+  </Step>
+  
+  <Step title="Integrate vcpkg">
+    Run from Developer Command Prompt or Developer PowerShell for VS 2022:
+    ```bash
+    vcpkg integrate install
+    ```
+    
+    <Note>This is a one-time setup step until the configuration file is updated to work with vcpkg setup.</Note>
+  </Step>
+  
+  <Step title="Build the Solution">
+    Open `winget-cli\src\AppInstallerCLI.sln` in Visual Studio and build.
+    
+    <Note>Currently only solution-based building is supported. Command-line methods of building a VS solution should also work.</Note>
+  </Step>
+</Steps>
+
+## Running and Debugging
+
+### Deploy the Solution
+
+After building completes, deploy the solution:
+
+1. In Visual Studio, go to Build → Deploy Solution
+2. Run the client from command line using:
+
+```bash
+wingetdev
+```
+
+### Enable Step-Through Debugging
+
+<Steps>
+  <Step title="Configure Debug Settings">
+    1. Right-click `AppInstallerCLIPackage` in Solution Explorer
+    2. Select Properties
+    3. Navigate to the Debug tab
+    4. In Debugger type selection:
+       - Change "Application process" to "Native Only"
+       - Change "Background task process" to "Native Only"
+  </Step>
+  
+  <Step title="Set Breakpoints">
+    The main entry point is in `src/AppInstallerCLI/main.cpp`
+    
+    Add breakpoints in your code where needed.
+  </Step>
+  
+  <Step title="Start Debugging Session">
+    1. In the Debug tab, select `Do not launch, but debug my code when it starts`
+    2. Press <kbd>F5</kbd> to start debugging
+    3. Use `wingetdev` command in a terminal session
+    4. Your breakpoints will be hit when the code executes
+  </Step>
+</Steps>
+
+<Tip>
+  You can also debug PowerShell code for COM API interaction using this method. The debugger will pick up any `wingetdev` execution.
+</Tip>
+
+## Running Unit Tests
+
+The unit tests are located in the `AppInstallerCLITests` project.
+
+### Test Location
+
+After building, tests are compiled under:
+```
+src/<ARCHITECTURE>/<Debug|Release>/AppInstallerCLITests
+```
+
+### Running Tests
+
+<Tabs>
+  <Tab title="Run All Tests">
+    ```bash
+    cd src/<ARCHITECTURE>/<Debug|Release>/AppInstallerCLITests
+    .\AppInstallerCLITests.exe
+    ```
+  </Tab>
+  
+  <Tab title="Run Specific Test">
+    Specify the test name as an argument:
+    ```bash
+    .\AppInstallerCLITests.exe EnsureSortedErrorList
+    ```
+  </Tab>
+  
+  <Tab title="View Options">
+    ```bash
+    .\AppInstallerCLITests.exe --help
+    ```
+  </Tab>
+</Tabs>
+
+<Tip>
+  Running specific tests is useful for quick iteration during development. You don't need to run the entire test suite every time.
+</Tip>
+
+## Development Workflow
+
+<Steps>
+  <Step title="Make Code Changes">
+    Edit source files in `src/AppInstallerCLI/` or other relevant directories.
+  </Step>
+  
+  <Step title="Build">
+    Build the solution in Visual Studio or use command line:
+    ```bash
+    msbuild src\AppInstallerCLI.sln /p:Configuration=Debug
+    ```
+  </Step>
+  
+  <Step title="Deploy">
+    Deploy the solution from Visual Studio (Build → Deploy Solution).
+  </Step>
+  
+  <Step title="Test">
+    Run the client using `wingetdev` or run unit tests to verify your changes.
+  </Step>
+  
+  <Step title="Debug">
+    Use step-through debugging to investigate issues or understand code flow.
+  </Step>
+</Steps>
+
+## Troubleshooting Build Issues
+
+<AccordionGroup>
+  <Accordion title="Missing Windows SDK">
+    **Error:** Cannot find Windows SDK 10.0.26100
+    
+    **Solution:** Install the specific SDK version using WinGet or Visual Studio Installer:
+    ```bash
+    winget install Microsoft.WindowsSDK.10.0.26100
+    ```
+  </Accordion>
+  
+  <Accordion title="vcpkg Integration Failed">
+    **Error:** vcpkg not found or integration failed
+    
+    **Solution:** Ensure you're running from Developer Command Prompt for VS 2022:
+    1. Open Developer Command Prompt from Start menu
+    2. Navigate to project directory
+    3. Run `vcpkg integrate install`
+  </Accordion>
+  
+  <Accordion title="Build Fails with C++ Errors">
+    **Solution:** Verify all required workloads are installed:
+    1. Open Visual Studio Installer
+    2. Click Modify on VS 2022
+    3. Ensure "Desktop Development with C++" workload is selected
+    4. Check for any pending updates
+  </Accordion>
+  
+  <Accordion title="wingetdev Command Not Found">
+    **Solution:** Deploy the solution after building:
+    1. In Visual Studio: Build → Deploy Solution
+    2. Wait for deployment to complete
+    3. Try `wingetdev` again in a new terminal window
+  </Accordion>
+</AccordionGroup>
+
+## Contributing
+
+Once you have a working development environment, you can contribute to the project:
+
+1. Check [open issues](https://github.com/microsoft/winget-cli/issues) for areas to contribute
+2. Follow the [contribution guidelines](https://github.com/microsoft/winget-cli/blob/master/CONTRIBUTING.md)
+3. Submit pull requests with your improvements
+
+<Note>Make sure to run tests and verify your changes work correctly before submitting a pull request.</Note>

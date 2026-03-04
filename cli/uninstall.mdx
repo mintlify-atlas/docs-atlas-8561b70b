@@ -1,0 +1,161 @@
+---
+title: winget uninstall
+description: Uninstalls packages from the system
+---
+
+The `uninstall` command removes the specified application from your system. You can also use the `remove` or `rm` alias.
+
+## Syntax
+
+```bash
+winget uninstall [<query>...] [options]
+```
+
+## Arguments
+
+<ParamField path="query" type="string">
+  Search query to find the package to uninstall. Can match against package ID, name, moniker, or product code.
+</ParamField>
+
+## Package Selection Options
+
+<ParamField path="--id" type="string">
+  Filter by package identifier
+</ParamField>
+
+<ParamField path="--name" type="string">
+  Filter by package name
+</ParamField>
+
+<ParamField path="--moniker" type="string">
+  Filter by package moniker
+</ParamField>
+
+<ParamField path="--product-code" type="string">
+  Filter by product code (for MSI installers)
+</ParamField>
+
+<ParamField path="-m, --manifest" type="path">
+  Path to manifest file containing uninstall information
+</ParamField>
+
+<ParamField path="-v, --version" type="string">
+  Target specific version to uninstall
+</ParamField>
+
+<ParamField path="--all-versions" type="flag">
+  Uninstall all installed versions
+</ParamField>
+
+<ParamField path="-s, --source" type="string">
+  Source where package is registered
+</ParamField>
+
+<ParamField path="-e, --exact" type="flag">
+  Use exact string matching for queries
+</ParamField>
+
+<ParamField path="--scope" type="string">
+  Uninstall scope: `user` or `machine`
+</ParamField>
+
+## Uninstall Behavior
+
+<ParamField path="-i, --interactive" type="flag">
+  Run uninstaller in interactive mode
+</ParamField>
+
+<ParamField path="-h, --silent" type="flag">
+  Run uninstaller in silent mode
+</ParamField>
+
+<ParamField path="-o, --log" type="path">
+  Path to write uninstaller log file
+</ParamField>
+
+<ParamField path="--force" type="flag">
+  Force uninstall, skipping confirmation
+</ParamField>
+
+<ParamField path="--purge" type="flag">
+  Remove all package data and settings (if supported)
+</ParamField>
+
+<ParamField path="--preserve" type="flag">
+  Preserve package data and settings (if supported)
+</ParamField>
+
+## Authentication
+
+<ParamField path="--header" type="string">
+  Custom HTTP header for source requests
+</ParamField>
+
+<ParamField path="--authentication-mode" type="string">
+  Authentication mode: `silent`, `silentPreferred`, `interactive`
+</ParamField>
+
+<ParamField path="--authentication-account" type="string">
+  Account to use for authentication
+</ParamField>
+
+<ParamField path="--accept-source-agreements" type="flag">
+  Accept all source agreements
+</ParamField>
+
+## Examples
+
+Uninstall a package by ID:
+```bash
+winget uninstall Microsoft.PowerToys
+```
+
+Uninstall with exact match:
+```bash
+winget uninstall --id Microsoft.PowerToys --exact
+```
+
+Uninstall by product code:
+```bash
+winget uninstall --product-code "{12345678-1234-1234-1234-123456789012}"
+```
+
+Uninstall a specific version:
+```bash
+winget uninstall Microsoft.PowerToys --version 0.70.0
+```
+
+Uninstall in silent mode:
+```bash
+winget uninstall Microsoft.PowerToys --silent
+```
+
+Force uninstall without confirmation:
+```bash
+winget uninstall Microsoft.PowerToys --force
+```
+
+Uninstall and remove all data:
+```bash
+winget uninstall Microsoft.PowerToys --purge
+```
+
+Uninstall multiple packages (requires matching each):
+```bash
+winget uninstall --query Python
+```
+
+## Exit Codes
+
+- `0` - Success
+- `0x8A150001` - Package not found
+- `0x8A150011` - User cancelled
+- `0x8A15002B` - Uninstaller not found
+
+<Note>
+If multiple packages match your query, WinGet will ask you to select which one to uninstall or provide a more specific query.
+</Note>
+
+<Warning>
+The `--purge` flag permanently removes package data and cannot be undone. Use with caution.
+</Warning>

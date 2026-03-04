@@ -1,0 +1,208 @@
+---
+title: winget install
+description: Installs packages from configured sources
+---
+
+The `install` command installs the specified application. You can also use the `add` alias.
+
+## Syntax
+
+```bash
+winget install [<query>...] [options]
+```
+
+## Arguments
+
+<ParamField path="query" type="string">
+  Search query to find the package. Can match against package ID, name, or moniker.
+</ParamField>
+
+## Package Selection Options
+
+<ParamField path="--id" type="string">
+  Filter by package identifier (exact match with --exact)
+</ParamField>
+
+<ParamField path="--name" type="string">
+  Filter by package name
+</ParamField>
+
+<ParamField path="--moniker" type="string">
+  Filter by package moniker
+</ParamField>
+
+<ParamField path="-m, --manifest" type="path">
+  Path to a manifest file for direct installation
+</ParamField>
+
+<ParamField path="-v, --version" type="string">
+  Specify package version to install
+</ParamField>
+
+<ParamField path="-s, --source" type="string">
+  Source to search for the package (e.g., "winget", "msstore")
+</ParamField>
+
+<ParamField path="-e, --exact" type="flag">
+  Use exact string matching for queries
+</ParamField>
+
+<ParamField path="--scope" type="string">
+  Installation scope: `user` or `machine`
+</ParamField>
+
+<ParamField path="-a, --architecture" type="string">
+  Select installer architecture: `x86`, `x64`, `arm`, `arm64`
+</ParamField>
+
+<ParamField path="--installer-type" type="string">
+  Select installer type: `msix`, `msi`, `exe`, `inno`, `nullsoft`, `wix`, `burn`, `portable`
+</ParamField>
+
+<ParamField path="--locale" type="string">
+  Locale to use (BCP-47 format, e.g., en-US)
+</ParamField>
+
+## Installation Behavior
+
+<ParamField path="-i, --interactive" type="flag">
+  Run installer in interactive mode
+</ParamField>
+
+<ParamField path="-h, --silent" type="flag">
+  Run installer in silent mode
+</ParamField>
+
+<ParamField path="-o, --log" type="path">
+  Path to write installer log file
+</ParamField>
+
+<ParamField path="-l, --location" type="path">
+  Installation directory (if supported by installer)
+</ParamField>
+
+<ParamField path="--override" type="string">
+  Override installer arguments
+</ParamField>
+
+<ParamField path="--custom" type="string">
+  Additional arguments to pass to installer
+</ParamField>
+
+<ParamField path="--force" type="flag">
+  Override installer hash check failures and compatibility checks
+</ParamField>
+
+<ParamField path="--ignore-security-hash" type="flag">
+  Ignore installer hash validation (not recommended)
+</ParamField>
+
+<ParamField path="--ignore-local-archive-malware-scan" type="flag">
+  Skip malware scan for local archive installers
+</ParamField>
+
+<ParamField path="--accept-package-agreements" type="flag">
+  Accept all license agreements
+</ParamField>
+
+<ParamField path="--accept-source-agreements" type="flag">
+  Accept all source agreements
+</ParamField>
+
+<ParamField path="-r, --rename" type="string">
+  Rename executable (for portable packages)
+</ParamField>
+
+<ParamField path="--no-upgrade" type="flag">
+  Skip package upgrade if already installed
+</ParamField>
+
+<ParamField path="--uninstall-previous" type="flag">
+  Uninstall previous version before installing
+</ParamField>
+
+<ParamField path="--allow-reboot" type="flag">
+  Allow installer to request a reboot
+</ParamField>
+
+## Dependencies
+
+<ParamField path="--skip-dependencies" type="flag">
+  Skip dependency installation
+</ParamField>
+
+<ParamField path="--dependency-source" type="string">
+  Source to search for dependencies
+</ParamField>
+
+## Authentication
+
+<ParamField path="--header" type="string">
+  Custom HTTP header for source requests
+</ParamField>
+
+<ParamField path="--authentication-mode" type="string">
+  Authentication mode: `silent`, `silentPreferred`, `interactive`
+</ParamField>
+
+<ParamField path="--authentication-account" type="string">
+  Account to use for authentication
+</ParamField>
+
+## Examples
+
+Install a package by ID:
+```bash
+winget install Microsoft.PowerToys
+```
+
+Install with exact match:
+```bash
+winget install --id Microsoft.PowerToys --exact
+```
+
+Install a specific version:
+```bash
+winget install Microsoft.PowerToys --version 0.70.0
+```
+
+Install from a manifest file:
+```bash
+winget install --manifest .\manifest.yaml
+```
+
+Install in interactive mode:
+```bash
+winget install Microsoft.VisualStudioCode --interactive
+```
+
+Install to a specific location:
+```bash
+winget install Microsoft.PowerToys --location "C:\Tools\PowerToys"
+```
+
+Install with custom architecture:
+```bash
+winget install Python.Python.3.11 --architecture x64
+```
+
+Install accepting all agreements:
+```bash
+winget install Microsoft.PowerToys --accept-package-agreements --accept-source-agreements --silent
+```
+
+## Exit Codes
+
+- `0` - Success
+- `0x8A150001` - Package not found
+- `0x8A150002` - No applicable installer
+- `0x8A150011` - User cancelled
+- `0x8A150014` - Package already installed with --no-upgrade
+
+<Note>
+If a package is already installed and you don't use `--force`, WinGet will attempt to upgrade it instead.
+</Note>
+
+<Warning>
+Using `--ignore-security-hash` skips security validation and is not recommended for production use.
+</Warning>

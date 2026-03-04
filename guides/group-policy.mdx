@@ -1,0 +1,799 @@
+---
+title: Group Policy
+description: Manage WinGet deployment and behavior using Group Policy in enterprise environments
+---
+
+# Group Policy
+
+Control WinGet functionality, sources, and behavior across your organization using Windows Group Policy. This guide covers all available policies and enterprise deployment strategies.
+
+## Overview
+
+WinGet Group Policy enables centralized control over:
+
+- Feature availability and restrictions
+- Package source configuration
+- Security settings and overrides
+- Default behavior and preferences
+
+<Note>
+  Group Policy settings override user-configured settings in `settings.json`. Policies take precedence.
+</Note>
+
+## Installing Policy Templates
+
+### Locating ADMX Files
+
+Policy templates are included in the WinGet source repository:
+
+```text
+doc/admx/DesktopAppInstaller.admx
+doc/admx/en-US/DesktopAppInstaller.adml
+```
+
+### Deployment Steps
+
+<Steps>
+  <Step title="Copy ADMX File">
+    Copy `DesktopAppInstaller.admx` to your PolicyDefinitions folder:
+    
+    **Local Machine**:
+    ```text
+    C:\Windows\PolicyDefinitions\
+    ```
+    
+    **Domain Controller (Central Store)**:
+    ```text
+    \\domain.com\SYSVOL\domain.com\Policies\PolicyDefinitions\
+    ```
+  </Step>
+  
+  <Step title="Copy ADML File">
+    Copy `DesktopAppInstaller.adml` to the language-specific folder:
+    
+    **Local Machine**:
+    ```text
+    C:\Windows\PolicyDefinitions\en-US\
+    ```
+    
+    **Domain Controller**:
+    ```text
+    \\domain.com\SYSVOL\domain.com\Policies\PolicyDefinitions\en-US\
+    ```
+  </Step>
+  
+  <Step title="Verify Installation">
+    Open Group Policy Editor:
+    
+    ```bash
+    gpedit.msc  # Local policy
+    gpmc.msc    # Domain policy
+    ```
+    
+    Navigate to:
+    ```text
+    Computer Configuration > Administrative Templates > Windows Components > Desktop App Installer
+    ```
+    
+    You should see all WinGet policies listed.
+  </Step>
+</Steps>
+
+## Policy Categories
+
+### Toggle Policies
+
+Toggle policies enable or disable specific features. They use DWORD values (0 = Disabled, 1 = Enabled).
+
+### Value Policies
+
+Value policies set configuration values like intervals or proxy settings.
+
+### List Policies
+
+List policies define multiple items, such as additional sources or allowed sources.
+
+## Core Functionality Policies
+
+### Enable Windows Package Manager
+
+**Policy**: `EnableAppInstaller`
+
+**Path**: `Computer Configuration > Administrative Templates > Windows Components > Desktop App Installer > Enable Windows Package Manager`
+
+Controls whether WinGet can be used at all.
+
+<Accordion title="Configuration Details">
+  **Enabled/Not Configured**: Users can use WinGet
+  
+  **Disabled**: WinGet is completely blocked
+  
+  **Registry Key**:
+  ```text
+  HKLM\Software\Policies\Microsoft\Windows\AppInstaller
+  Value: EnableAppInstaller
+  Type: DWORD (0 or 1)
+  ```
+</Accordion>
+
+### Enable Command Line Interfaces
+
+**Policy**: `EnableWindowsPackageManagerCommandLineInterfaces`
+
+Controls access to WinGet CLI and PowerShell cmdlets.
+
+<Accordion title="Configuration Details">
+  **Enabled/Not Configured**: CLI and PowerShell are accessible
+  
+  **Disabled**: Blocks winget.exe and WinGet PowerShell module
+  
+  <Note>
+    Does not override the `Enable Windows Package Manager` policy. Both must be enabled.
+  </Note>
+</Accordion>
+
+### Enable Settings
+
+**Policy**: `EnableSettings`
+
+Controls whether users can modify their WinGet settings.
+
+<Accordion title="Configuration Details">
+  **Enabled/Not Configured**: Users can edit `settings.json`
+  
+  **Disabled**: Settings file is read-only; only policy applies
+  
+  Use this to enforce standardized configurations.
+</Accordion>
+
+### Enable Experimental Features
+
+**Policy**: `EnableExperimentalFeatures`
+
+Controls access to experimental features.
+
+<Accordion title="Configuration Details">
+  **Enabled/Not Configured**: Users can enable experimental features in settings
+  
+  **Disabled**: All experimental features are blocked
+  
+  Useful for preventing untested features in production environments.
+</Accordion>
+
+## Source Management Policies
+
+### Source Auto Update Interval
+
+**Policy**: `SourceAutoUpdateInterval`
+
+Sets the automatic update interval for package sources (in minutes).
+
+```text
+Computer Configuration > Administrative Templates > Windows Components > Desktop App Installer > Set Windows Package Manager Source Auto Update Interval In Minutes
+```
+
+<Accordion title="Configuration">
+  **Range**: 0 - 43200 minutes (0 = disabled, max = 30 days)
+  
+  **Default**: 15 minutes if not configured
+  
+  **Registry**:
+  ```text
+  HKLM\Software\Policies\Microsoft\Windows\AppInstaller
+  Value: SourceAutoUpdateInterval
+  Type: DWORD
+  ```
+  
+  **Example Values**:
+  - `0`: Disable automatic updates
+  - `60`: Update every hour
+  - `1440`: Update once per day
+</Accordion>
+
+### Enable Default Source
+
+**Policy**: `EnableDefaultSource`
+
+Controls availability of the default WinGet source (`winget`).
+
+<Accordion title="Configuration Details">
+  **Not Configured**: Default source available, users can remove
+  
+  **Enabled**: Default source available, users cannot remove
+  
+  **Disabled**: Default source not available
+  
+  <Warning>
+    Disabling the default source without providing alternatives will prevent package installation from public repositories.
+  </Warning>
+</Accordion>
+
+### Enable Microsoft Store Source
+
+**Policy**: `EnableMicrosoftStoreSource`
+
+Controls availability of the Microsoft Store source.
+
+<Accordion title="Configuration Details">
+  **Not Configured**: Store source available, removable
+  
+  **Enabled**: Store source available, not removable
+  
+  **Disabled**: Store source unavailable
+</Accordion>
+
+### Enable Additional Sources
+
+**Policy**: `EnableAdditionalSources`
+
+Define enterprise package sources that users cannot remove.
+
+<Steps>
+  <Step title="Enable the Policy">
+    Navigate to:
+    ```text
+    Computer Configuration > Administrative Templates > Windows Components > Desktop App Installer > Enable Windows Package Manager Additional Sources
+    ```
+    
+    Set to **Enabled**.
+  </Step>
+  
+  <Step title="Add Source Definitions">
+    In the policy configuration dialog, click **Show** next to "Additional Sources".
+    
+    Add each source as a JSON object:
+    
+    ```json
+    {"Name":"CompanyApps","Arg":"https://packages.company.com/cache","Type":"Microsoft.PreIndexed.Package","Data":"","Identifier":"CompanyApps_ID"}
+    ```
+  </Step>
+  
+  <Step title="Deploy Policy">
+    Apply the GPO to target organizational units.
+    
+    Sources appear automatically on client machines and cannot be removed by users.
+  </Step>
+</Steps>
+
+<Accordion title="Source JSON Format">
+  Required fields:
+  - **Name**: Display name for the source
+  - **Arg**: URL or UNC path to source
+  - **Type**: Source type (`Microsoft.PreIndexed.Package` or `Microsoft.Rest`)
+  - **Identifier**: Unique identifier
+  
+  Optional fields:
+  - **Data**: Additional metadata
+  - **TrustLevel**: Array of trust levels
+  - **Priority**: Source priority (requires experimental feature)
+  
+  **Example**:
+  ```json
+  {
+    "Name": "EnterpriseApps",
+    "Arg": "https://winget.enterprise.com/cache",
+    "Type": "Microsoft.PreIndexed.Package",
+    "Identifier": "EnterpriseApps_8wekyb3d8bbwe",
+    "Data": "",
+    "Priority": 100
+  }
+  ```
+</Accordion>
+
+### Enable Allowed Sources
+
+**Policy**: `EnableAllowedSources`
+
+Restrict users to only specified sources.
+
+<Steps>
+  <Step title="Enable the Policy">
+    Set **Enabled** for:
+    ```text
+    Enable Windows Package Manager Allowed Sources
+    ```
+  </Step>
+  
+  <Step title="Define Allowed Sources">
+    List each permitted source in JSON format.
+    
+    Example allowing only corporate and default sources:
+    
+    ```json
+    {"Name":"winget","Arg":"https://cdn.winget.microsoft.com/cache","Type":"Microsoft.PreIndexed.Package","Identifier":"Microsoft.Winget.Source_8wekyb3d8bbwe"}
+    {"Name":"CompanyApps","Arg":"https://packages.company.com/cache","Type":"Microsoft.PreIndexed.Package","Identifier":"CompanyApps_ID"}
+    ```
+  </Step>
+  
+  <Step title="Test Restrictions">
+    Users can only add or remove sources listed in the policy.
+    
+    Attempts to add other sources will fail.
+  </Step>
+</Steps>
+
+<Warning>
+  **Disabled**: Users cannot configure any additional sources beyond policy-defined ones.
+  
+  **Not Configured**: Users can add/remove sources freely.
+</Warning>
+
+### Enable Font Source
+
+**Policy**: `EnableFontSource`
+
+Controls the experimental font package source.
+
+<Note>
+  Requires the `fonts` experimental feature to be enabled.
+</Note>
+
+## Security Policies
+
+### Enable Local Manifest Files
+
+**Policy**: `EnableLocalManifestFiles`
+
+Controls whether users can install from local YAML manifest files.
+
+```bash
+# Blocked if policy is disabled
+winget install --manifest ./local-package.yaml
+```
+
+<Accordion title="Security Considerations">
+  **Enabled/Not Configured**: Local manifests allowed
+  
+  **Disabled**: `winget install --manifest` is blocked
+  
+  <Warning>
+    Local manifests bypass source validation. Disable in high-security environments.
+  </Warning>
+</Accordion>
+
+### Enable Hash Override
+
+**Policy**: `EnableHashOverride`
+
+Controls whether users can override SHA256 hash validation.
+
+<Accordion title="Configuration Details">
+  **Enabled/Not Configured**: Users can use `--force` or `--ignore-security-hash`
+  
+  **Disabled**: Hash validation cannot be bypassed
+  
+  **Recommended**: Disable in production environments for security.
+</Accordion>
+
+### Enable Local Archive Malware Scan Override
+
+**Policy**: `EnableLocalArchiveMalwareScanOverride`
+
+Controls ability to skip malware scanning for local archive installations.
+
+<Accordion title="Configuration Details">
+  **Enabled**: Users can skip malware scan with:
+  ```bash
+  winget install --manifest ./package.yaml \
+    --ignore-local-archive-malware-scan
+  ```
+  
+  **Disabled/Not Configured**: Malware scan cannot be bypassed
+  
+  <Warning>
+    Only enable if you have alternative malware protection measures.
+  </Warning>
+</Accordion>
+
+### Enable Certificate Pinning Bypass for Microsoft Store
+
+**Policy**: `EnableBypassCertificatePinningForMicrosoftStore`
+
+Controls certificate validation for Microsoft Store source.
+
+<Accordion title="Configuration Details">
+  **Enabled**: Bypasses certificate pinning for Store source
+  
+  **Disabled/Not Configured**: Certificate must match known Store certificates
+  
+  Use cases:
+  - Corporate SSL inspection/decryption
+  - Proxy environments with certificate replacement
+  
+  <Warning>
+    Only enable in controlled network environments. Reduces security.
+  </Warning>
+</Accordion>
+
+## Network Policies
+
+### Set Default Proxy
+
+**Policy**: `WindowsPackageManagerDefaultProxy`
+
+Define a default proxy for all WinGet network operations.
+
+<Steps>
+  <Step title="Enable Policy">
+    Navigate to:
+    ```text
+    Set Windows Package Manager Default Proxy
+    ```
+    
+    Set to **Enabled**.
+  </Step>
+  
+  <Step title="Configure Proxy">
+    Enter proxy URL in the text field:
+    
+    ```text
+    http://proxy.company.com:8080
+    ```
+    
+    Or with authentication:
+    ```text
+    http://username:password@proxy.company.com:8080
+    ```
+  </Step>
+</Steps>
+
+<Note>
+  If not configured, WinGet uses system proxy settings.
+</Note>
+
+### Enable Proxy Command Line Options
+
+**Policy**: `EnableWindowsPackageManagerProxyCommandLineOptions`
+
+Controls whether users can override proxy settings via command line.
+
+<Accordion title="Configuration Details">
+  **Enabled**: Users can specify proxy per-command:
+  ```bash
+  winget install --id Contoso.App --proxy http://myproxy:8080
+  ```
+  
+  **Disabled/Not Configured**: Command-line proxy options are blocked
+  
+  Use to enforce centralized proxy settings.
+</Accordion>
+
+## Installation Policies
+
+### MSIX Allowed Zones
+
+**Policy**: `EnableMsixAllowedZones`
+
+Control from which URL security zones MSIX packages can be installed.
+
+<Steps>
+  <Step title="Enable Policy">
+    Set **Enabled** for:
+    ```text
+    Enable App Installer Allowed Zones for MSIX Packages
+    ```
+  </Step>
+  
+  <Step title="Configure Zones">
+    For each zone, select **Allow** or **Block**:
+    
+    - **Local Machine**: Files on local disk
+    - **Intranet**: Corporate network sites
+    - **Trusted Sites**: Manually trusted sites
+    - **Internet**: General internet sites
+    - **Untrusted Sites**: Explicitly untrusted
+  </Step>
+</Steps>
+
+<Accordion title="Default Behavior">
+  **Not Configured**: All zones allowed except Untrusted Sites
+  
+  **Example Configuration**:
+  - Local Machine: Allow
+  - Intranet: Allow
+  - Trusted Sites: Allow
+  - Internet: Block
+  - Untrusted Sites: Block
+  
+  This restricts MSIX installations to internal sources only.
+</Accordion>
+
+### Enable MSIX SmartScreen Check
+
+**Policy**: `EnableMsixSmartScreenCheck`
+
+Controls whether MSIX package URIs are checked against Microsoft SmartScreen.
+
+<Accordion title="Configuration Details">
+  **Enabled/Not Configured**: SmartScreen validates package URIs from internet
+  
+  **Disabled**: SmartScreen checks are skipped
+  
+  <Note>
+    Only applies to packages originating from internet zones.
+  </Note>
+</Accordion>
+
+## Protocol Policies
+
+### Enable ms-appinstaller Protocol
+
+**Policy**: `EnableMSAppInstallerProtocol`
+
+Controls whether users can install packages via `ms-appinstaller://` protocol links.
+
+<Accordion title="Use Cases">
+  **Enabled**: Users can click web links like:
+  ```html
+  <a href="ms-appinstaller:?source=https://packages.contoso.com/app.appinstaller">
+    Install App
+  </a>
+  ```
+  
+  **Disabled/Not Configured**: Protocol links are blocked
+  
+  Disable to prevent web-based package installation vectors.
+</Accordion>
+
+## Configuration Feature Policies
+
+### Enable Windows Package Manager Configuration
+
+**Policy**: `EnableWindowsPackageManagerConfiguration`
+
+Controls the WinGet configuration feature (DSC integration).
+
+<Accordion title="Configuration Details">
+  **Enabled/Not Configured**: Users can run:
+  ```bash
+  winget configure ./configuration.yaml
+  ```
+  
+  **Disabled**: Configuration feature is blocked
+  
+  <Note>
+    WinGet Configuration enables declarative system setup using PowerShell DSC.
+  </Note>
+</Accordion>
+
+### Enable MCP Server
+
+**Policy**: `EnableWindowsPackageManagerMcpServer`
+
+Controls the Model Context Protocol (MCP) server for WinGet.
+
+<Accordion title="Configuration Details">
+  **Enabled/Not Configured**: MCP server can be used
+  
+  **Disabled**: MCP server functionality is blocked
+  
+  Used for AI-assisted package management scenarios.
+</Accordion>
+
+## Policy Implementation Strategies
+
+### Scenario: Locked-Down Environment
+
+<Steps>
+  <Step title="Restrict to Corporate Sources">
+    Enable **Allowed Sources** policy with only enterprise sources:
+    
+    ```json
+    {"Name":"EnterpriseApps","Arg":"https://packages.corp.com/cache","Type":"Microsoft.PreIndexed.Package","Identifier":"Corp_ID"}
+    ```
+  </Step>
+  
+  <Step title="Block Risky Features">
+    Disable these policies:
+    - Enable Local Manifest Files
+    - Enable Hash Override
+    - Enable Local Archive Malware Scan Override
+    - Enable Experimental Features
+  </Step>
+  
+  <Step title="Enforce Settings">
+    Disable **Enable Settings** to prevent user customization.
+  </Step>
+  
+  <Step title="Configure Network">
+    Set **Default Proxy** and disable **Proxy Command Line Options**.
+  </Step>
+</Steps>
+
+### Scenario: Balanced Corporate Environment
+
+<Steps>
+  <Step title="Provide Corporate Sources">
+    Use **Additional Sources** to add enterprise repositories:
+    
+    ```json
+    {"Name":"CompanyApps","Arg":"https://winget.company.com/cache","Type":"Microsoft.PreIndexed.Package","Identifier":"Company_ID"}
+    ```
+    
+    Leave default sources enabled.
+  </Step>
+  
+  <Step title="Allow User Settings">
+    Keep **Enable Settings** enabled for user preferences.
+  </Step>
+  
+  <Step title="Security Baselines">
+    Disable only:
+    - Enable Hash Override
+    - Enable Local Archive Malware Scan Override
+  </Step>
+  
+  <Step title="Network Configuration">
+    Set **Default Proxy** but allow command-line override for special cases.
+  </Step>
+</Steps>
+
+### Scenario: Developer Workstations
+
+<Steps>
+  <Step title="Maximum Flexibility">
+    Leave most policies **Not Configured** or **Enabled**.
+  </Step>
+  
+  <Step title="Add Internal Sources">
+    Use **Additional Sources** for company-specific packages:
+    
+    ```json
+    {"Name":"DevTools","Arg":"https://devtools.company.com/cache","Type":"Microsoft.PreIndexed.Package","Identifier":"DevTools_ID"}
+    ```
+  </Step>
+  
+  <Step title="Enable Experimental Features">
+    Allow developers to test new functionality.
+  </Step>
+  
+  <Step title="Minimal Restrictions">
+    Only disable hash override for baseline security.
+  </Step>
+</Steps>
+
+## Verifying Policy Application
+
+### Check Registry Values
+
+Verify policies are applied:
+
+```powershell
+# Check main policy key
+Get-ItemProperty -Path "HKLM:\Software\Policies\Microsoft\Windows\AppInstaller"
+
+# Check specific policy
+Get-ItemProperty -Path "HKLM:\Software\Policies\Microsoft\Windows\AppInstaller" -Name EnableAppInstaller
+```
+
+### Test WinGet Behavior
+
+Validate policy enforcement:
+
+```bash
+# Test if WinGet is enabled
+winget --version
+
+# Test source restrictions
+winget source list
+
+# Test installation restrictions
+winget install --manifest ./test.yaml
+```
+
+### Group Policy Results
+
+Generate policy report:
+
+```bash
+gpresult /H policy-report.html
+```
+
+Review applied policies in the HTML report under:
+```text
+Computer Configuration > Administrative Templates > Windows Components > Desktop App Installer
+```
+
+## Troubleshooting
+
+<Accordion title="Policies Not Applying">
+  1. Verify ADMX/ADML files are correctly placed
+  2. Run `gpupdate /force` on client machines
+  3. Check GPO is linked to correct OU
+  4. Verify no conflicting GPOs
+  5. Check client is receiving policies: `gpresult /r`
+</Accordion>
+
+<Accordion title="Settings.json Overriding Policy">
+  Policy should always win. If not:
+  
+  1. Verify policy is applied: check registry
+  2. Ensure policy targets are correct (Computer vs User)
+  3. Check for local policy overrides
+  4. Restart WinGet process
+</Accordion>
+
+<Accordion title="Source Policies Not Working">
+  Common issues:
+  
+  1. **JSON Format**: Ensure proper JSON escaping in policy editor
+  2. **Quotes**: Use double quotes in JSON, not single quotes
+  3. **Identifiers**: Make identifiers unique across sources
+  4. **URLs**: Verify source URLs are accessible from clients
+  
+  Test JSON syntax:
+  ```powershell
+  '{"Name":"Test","Arg":"https://test.com","Type":"Microsoft.PreIndexed.Package","Identifier":"Test_ID"}' | ConvertFrom-Json
+  ```
+</Accordion>
+
+<Accordion title="Certificate Pinning Issues">
+  If corporate proxy causes certificate errors:
+  
+  1. Enable **Bypass Certificate Pinning** policy
+  2. Ensure proxy certificates are trusted system-wide
+  3. Test source connectivity from client
+  4. Review proxy logs for SSL interception issues
+</Accordion>
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Start Restrictive" icon="lock">
+    Begin with locked-down policies and relax as needed based on organizational requirements.
+  </Card>
+  
+  <Card title="Test Before Deployment" icon="vial">
+    Always test policies on a small group before organization-wide rollout.
+  </Card>
+  
+  <Card title="Document Configuration" icon="file-lines">
+    Maintain documentation of policy decisions and source configurations.
+  </Card>
+  
+  <Card title="Monitor Compliance" icon="chart-line">
+    Regularly review policy application with `gpresult` and registry checks.
+  </Card>
+  
+  <Card title="Version Control Sources" icon="code-branch">
+    Keep source JSON configurations in version control for audit trail.
+  </Card>
+  
+  <Card title="Separate by OU" icon="sitemap">
+    Apply different policy sets to different organizational units (developers, standard users, servers).
+  </Card>
+</CardGroup>
+
+## Policy Reference Table
+
+| Policy Name | Type | Default | Registry Value |
+|-------------|------|---------|----------------|
+| Enable Windows Package Manager | Toggle | Enabled | EnableAppInstaller |
+| Enable Settings | Toggle | Enabled | EnableSettings |
+| Enable Experimental Features | Toggle | Enabled | EnableExperimentalFeatures |
+| Enable Local Manifest Files | Toggle | Enabled | EnableLocalManifestFiles |
+| Enable Hash Override | Toggle | Enabled | EnableHashOverride |
+| Enable Default Source | Toggle | Removable | EnableDefaultSource |
+| Enable Microsoft Store Source | Toggle | Removable | EnableMicrosoftStoreSource |
+| Enable Command Line Interfaces | Toggle | Enabled | EnableWindowsPackageManagerCommandLineInterfaces |
+| Enable Configuration | Toggle | Enabled | EnableWindowsPackageManagerConfiguration |
+| Source Auto Update Interval | Value | 15 min | SourceAutoUpdateInterval |
+| Default Proxy | Value | None | DefaultProxy |
+| Enable Additional Sources | List | None | AdditionalSources (subkey) |
+| Enable Allowed Sources | List | All | AllowedSources (subkey) |
+
+## Related Resources
+
+<CardGroup cols={3}>
+  <Card title="Private Sources" href="/guides/private-sources" icon="building">
+    Set up enterprise package repositories
+  </Card>
+  
+  <Card title="Configuration Files" href="/guides/configuration-files" icon="gear">
+    Understand user settings and policy interaction
+  </Card>
+  
+  <Card title="Package Management" href="/guides/package-management" icon="box">
+    Learn package workflows affected by policies
+  </Card>
+</CardGroup>

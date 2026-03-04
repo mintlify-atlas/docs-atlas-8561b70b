@@ -1,0 +1,155 @@
+---
+title: winget search
+description: Searches for packages in configured sources
+---
+
+The `search` command finds packages available in configured sources. You can also use the `find` alias.
+
+## Syntax
+
+```bash
+winget search [<query>] [options]
+```
+
+## Arguments
+
+<ParamField path="query" type="string">
+  Search query string. Searches across package name, ID, and moniker.
+</ParamField>
+
+## Filter Options
+
+<ParamField path="--id" type="string">
+  Filter by package identifier
+</ParamField>
+
+<ParamField path="--name" type="string">
+  Filter by package name
+</ParamField>
+
+<ParamField path="--moniker" type="string">
+  Filter by package moniker
+</ParamField>
+
+<ParamField path="--tag" type="string">
+  Filter by package tag
+</ParamField>
+
+<ParamField path="--command" type="string">
+  Filter by command/executable name
+</ParamField>
+
+<ParamField path="-s, --source" type="string">
+  Source to search (e.g., "winget", "msstore")
+</ParamField>
+
+<ParamField path="-e, --exact" type="flag">
+  Use exact string matching for queries
+</ParamField>
+
+<ParamField path="-n, --count" type="number">
+  Limit number of results displayed (default: 100)
+</ParamField>
+
+## Display Options
+
+<ParamField path="--versions" type="flag">
+  List all available versions for the package
+</ParamField>
+
+## Authentication
+
+<ParamField path="--header" type="string">
+  Custom HTTP header for source requests
+</ParamField>
+
+<ParamField path="--authentication-mode" type="string">
+  Authentication mode: `silent`, `silentPreferred`, `interactive`
+</ParamField>
+
+<ParamField path="--authentication-account" type="string">
+  Account to use for authentication
+</ParamField>
+
+<ParamField path="--accept-source-agreements" type="flag">
+  Accept all source agreements
+</ParamField>
+
+## Examples
+
+Search for packages:
+```bash
+winget search python
+```
+
+Search by exact ID:
+```bash
+winget search --id Python.Python.3.11 --exact
+```
+
+Search by name:
+```bash
+winget search --name "Visual Studio Code"
+```
+
+Search in specific source:
+```bash
+winget search powertoys --source winget
+```
+
+Search by tag:
+```bash
+winget search --tag "productivity"
+```
+
+Limit search results:
+```bash
+winget search python --count 5
+```
+
+List all versions:
+```bash
+winget search Python.Python.3.11 --versions
+```
+
+Search by command:
+```bash
+winget search --command code
+```
+
+## Output Format
+
+Standard search displays a table:
+
+```
+Name                     Id                        Version   Match      Source
+---------------------------------------------------------------------------------
+Python 3.11              Python.Python.3.11        3.11.5    Tag: python winget
+Python 3.10              Python.Python.3.10        3.10.11   Tag: python winget
+MiKTeX                   MiKTeX.MiKTeX             23.4      Tag: python winget
+```
+
+With `--versions` flag:
+
+```
+Version    Channel
+------------------
+3.11.5
+3.11.4
+3.11.3
+3.11.2
+3.11.1
+```
+
+## Exit Codes
+
+- `0` - Success
+- `0x8A150001` - No packages found matching query
+
+<Note>
+When searching without arguments (`winget search`), results are limited by default. Use `--count` to adjust the limit.
+</Note>
+
+<Note>
+The **Match** column shows where your search term was found (Name, ID, Tag, etc.).
+</Note>

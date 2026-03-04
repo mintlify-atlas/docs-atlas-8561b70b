@@ -1,0 +1,150 @@
+---
+title: Introduction to WinGet
+description: Discover and install packages on Windows with the Windows Package Manager command-line tool
+---
+
+# Windows Package Manager (WinGet)
+
+The **Windows Package Manager** is a comprehensive package manager solution that consists of a command-line tool and set of services for installing applications on Windows 10 and Windows 11.
+
+<Note>
+WinGet is the client for the Windows Package Manager service. Developers use WinGet to discover, install, upgrade, remove and configure applications on Windows devices.
+</Note>
+
+## What is WinGet?
+
+WinGet is designed to help you quickly and easily discover and install those packages that make your PC environment special. From one command, you can install your favorite packages:
+
+```bash
+winget install <package>
+```
+
+The client is built around the concept of **sources** - sets of packages that provide the ability to discover and retrieve package metadata. WinGet comes with two default sources:
+
+- **winget** - The [Windows Package Manager Community Repository](https://github.com/microsoft/winget-pkgs) containing thousands of community-maintained packages
+- **msstore** - The Microsoft Store, providing access to free apps rated "E" for everyone
+
+## Why Use WinGet?
+
+<CardGroup cols={2}>
+  <Card title="Fast Installation" icon="rocket">
+    Install applications with a single command without navigating through installation wizards
+  </Card>
+  <Card title="Scriptable & Automatable" icon="code">
+    Automate software deployment across teams and machines with simple scripts
+  </Card>
+  <Card title="Version Control" icon="clock-rotate-left">
+    Install specific versions of packages and manage upgrades with precision
+  </Card>
+  <Card title="Multiple Sources" icon="network-wired">
+    Access packages from Microsoft Store, community repository, or configure your own private sources
+  </Card>
+</CardGroup>
+
+## Key Features
+
+### Package Discovery and Search
+
+Quickly search for packages across all configured sources:
+
+```bash
+winget search "visual studio code"
+```
+
+### Installation Management
+
+Install, upgrade, and uninstall applications:
+
+```bash
+# Install a package
+winget install Microsoft.PowerToys
+
+# Upgrade all packages
+winget upgrade --all
+
+# Uninstall a package
+winget uninstall Microsoft.PowerToys
+```
+
+### List Installed Applications
+
+View all installed packages and check for available updates:
+
+```bash
+winget list
+winget upgrade
+```
+
+### Configuration Management
+
+Customize WinGet behavior through a JSON settings file:
+
+```bash
+winget settings
+```
+
+## Architecture
+
+WinGet is distributed as part of the [App Installer](https://apps.microsoft.com/detail/9nblggh4nns1) package from the Microsoft Store. The client:
+
+- Runs on Windows 10 1809 (build 17763) or later
+- Supports both user and administrator execution contexts
+- Integrates with Windows App Execution Aliases for seamless command-line access
+- Uses Delivery Optimization for efficient package downloads
+
+<Warning>
+Windows Server 2019 is not supported as the Microsoft Store is not available. Windows Server 2022 support is experimental and requires manual dependency installation.
+</Warning>
+
+## Group Policy Support
+
+Organizations can configure WinGet behavior through Group Policy, including:
+
+- Source configuration and restrictions
+- Installation behavior policies
+- Telemetry settings
+
+Check your current policy configuration:
+
+```bash
+winget --info
+```
+
+## Privacy and Telemetry
+
+The official WinGet client is instrumented to collect usage and diagnostic data to help Microsoft improve the product. The client respects machine-wide privacy settings:
+
+- **Windows 11**: Go to `Start` → `Settings` → `Privacy & Security` → `Diagnostics & feedback` → `Diagnostic data` and unselect `Send optional diagnostic data`
+- **Windows 10**: Go to `Start` → `Settings` → `Privacy` → `Diagnostics & feedback`, and select `Required diagnostic data`
+
+You can also block telemetry explicitly using the [settings](https://docs.microsoft.com/windows/package-manager/winget/settings) file.
+
+<Note>
+If you build WinGet from source yourself, instrumentation is not enabled and no data is sent to Microsoft.
+</Note>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Install WinGet on your Windows system
+  </Card>
+  <Card title="Quick Start" icon="bolt" href="/quickstart">
+    Get started with your first WinGet commands
+  </Card>
+  <Card title="Commands Reference" icon="terminal" href="/cli/overview">
+    Explore all available WinGet commands
+  </Card>
+  <Card title="Settings" icon="gear" href="/configuration/settings">
+    Configure WinGet behavior and preferences
+  </Card>
+</CardGroup>
+
+## Community and Support
+
+- **GitHub Repository**: [microsoft/winget-cli](https://github.com/microsoft/winget-cli)
+- **Package Repository**: [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs)
+- **Documentation**: [Microsoft Learn](https://docs.microsoft.com/windows/package-manager)
+- **Issues**: [Report bugs and request features](https://github.com/microsoft/winget-cli/issues)
+
+This project welcomes contributions and suggestions. Most contributions require a Contributor License Agreement (CLA).

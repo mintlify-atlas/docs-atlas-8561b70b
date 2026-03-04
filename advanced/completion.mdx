@@ -1,0 +1,291 @@
+---
+title: Shell Completion
+description: Set up tab completion for WinGet commands in PowerShell and other shells
+---
+
+WinGet offers a `complete` command that provides context-sensitive tab completion for your shell. It enables completion of command names, argument names, and argument values based on the current command line state.
+
+<Note>This feature was released in [v0.1.42241 Preview](https://github.com/microsoft/winget-cli/releases/tag/v0.1.42241-preview). Update to this version or later to use completion.</Note>
+
+## How Tab Completion Works
+
+Tab completion cycles through possible values as you press the Tab key repeatedly. Here's what you can complete:
+
+- **Command names** - Complete main commands like `install`, `search`, `show`
+- **Argument names** - Complete flags and options like `--version`, `--source`
+- **Argument values** - Complete package names, versions, and other contextual values
+
+## Completion Examples
+
+These examples assume tab completion works similar to PowerShell, where repeated Tab presses cycle through possible values.
+
+| Input | Result | Reason |
+|-------|--------|--------|
+| `winget ⇥` | `winget install` | `install` is the first command below the root |
+| `winget sh⇥` | `winget show` | `show` is the first command that starts with `sh` |
+| `winget source l⇥` | `winget source list` | `list` is the first sub-command of source that starts with `l` |
+| `winget -⇥` | `winget --version` | `--version` is the first argument defined for the root |
+| `winget install power⇥` | `winget install "Power Toys"` | `"Power Toys"` is the first package whose Id, Name, or Moniker starts with `power` |
+| `winget install "Power Toys" --version ⇥` | `winget install "Power Toys" --version 0.19.2` | `0.19.2` is the highest version of Power Toys |
+
+## PowerShell Setup
+
+<Steps>
+  <Step title="Open Your PowerShell Profile">
+    Check if your profile exists:
+    ```powershell
+    Test-Path $PROFILE
+    ```
+    
+    If it returns `False`, create it:
+    ```powershell
+    New-Item -Path $PROFILE -Type File -Force
+    ```
+    
+    Open the profile for editing:
+    ```powershell
+    notepad $PROFILE
+    ```
+    
+    <Tip>
+      For more information, see [How to create your profile](https://docs.microsoft.com/powershell/module/microsoft.powershell.core/about/about_profiles#how-to-create-a-profile) and [Profiles and execution policy](https://docs.microsoft.com/powershell/module/microsoft.powershell.core/about/about_profiles#profiles-and-execution-policy).
+    </Tip>
+  </Step>
+  
+  <Step title="Add the Argument Completer">
+    Add this code to your `$PROFILE`:
+    
+    ```powershell
+    Register-ArgumentCompleter -Native -CommandName winget -ScriptBlock {
+        param($wordToComplete, $commandAst, $cursorPosition)
+            [Console]::InputEncoding = [Console]::OutputEncoding = $OutputEncoding = [System.Text.Utf8Encoding]::new()
+            $Local:word = $wordToComplete.Replace('"', '""')
+            $Local:ast = $commandAst.ToString().Replace('"', '""')
+            winget complete --word="$Local:word" --commandline "$Local:ast" --position $cursorPosition | ForEach-Object {
+                [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)
+            }
+    }
+    ```
+  </Step>
+  
+  <Step title="Save and Reload">
+    1. Save the file
+    2. Reload your profile:
+    ```powershell
+    . $PROFILE
+    ```
+    
+    Or restart PowerShell for changes to take effect.
+  </Step>
+  
+  <Step title="Test Tab Completion">
+    Try typing a partial command and press Tab:
+    ```powershell
+    winget inst⇥
+    ```
+    
+    It should complete to:
+    ```powershell
+    winget install
+    ```
+  </Step>
+</Steps>
+
+## Command Reference
+
+The `winget complete` command powers the tab completion feature.
+
+### Syntax
+
+```bash
+winget complete --word=<word> --commandline=<commandline> --position=<position>
+```
+
+### Required Arguments
+
+| Argument | Description |
+|----------|-------------|
+| `--word` | The current word being completed - the token where the cursor is located. Can be empty to indicate no current value at the cursor. If provided, it must appear as a substring in the command line. |
+| `--commandline` | The entire current command line, including `winget`. Everything except the tab character should be provided to this argument. |
+| `--position` | The current position of the cursor in the command line. Can be greater than the length of the command line string to indicate the cursor is at the end. |
+
+### Completion Modes
+
+<Tabs>
+  <Tab title="Replacement Mode">
+    When a word value is provided:
+    
+    ```bash
+    winget complete --word="pow" --commandline="winget install pow" --position=16
+    ```
+    
+    Suggests completions that:
+    - Fit correctly at this location
+    - Start with the given word value
+    
+    Example output:
+    ```
+    "Power Toys"
+    PowerShell
+    ```
+  </Tab>
+  
+  <Tab title="Insertion Mode">
+    When word value is empty:
+    
+    ```bash
+    winget complete --word="" --commandline="winget install" --position=14
+    ```
+    
+    Suggests completions that fit as a new value at the cursor's location.
+    
+    Example output:
+    ```
+    --source
+    --version
+    --id
+    ```
+  </Tab>
+</Tabs>
+
+### Completion Types
+
+Based on the cursor position and context, completions can be:
+
+<CardGroup cols={3}>
+  <Card title="Sub-command" icon="terminal">
+    Cursor is after a command with available sub-commands
+    
+    Example: `winget source ⇥`
+  </Card>
+  
+  <Card title="Argument Specifier" icon="flag">
+    Cursor is not after an argument expecting a value, and arguments are available
+    
+    Example: `winget install ⇥`
+  </Card>
+  
+  <Card title="Argument Value" icon="input-text">
+    Cursor is after an argument specifier that expects a value, or a positional argument is expected
+    
+    Example: `winget install --source ⇥`
+  </Card>
+</CardGroup>
+
+## Output Format
+
+Completions are output one per line:
+
+```
+install
+search
+show
+source
+```
+
+If a completion string contains a space, it's wrapped in quotations:
+
+```
+"Power Toys"
+"Visual Studio Code"
+```
+
+## Bash and Zsh Support
+
+<Warning>
+  While the `winget complete` command is shell-agnostic, the PowerShell example above is specific to PowerShell. You'll need to adapt the completion script for other shells.
+</Warning>
+
+### Bash Example
+
+For Bash, you would need to create a completion script using the `complete` builtin:
+
+```bash
+_winget_complete() {
+    local word="${COMP_WORDS[COMP_CWORD]}"
+    local commandline="${COMP_LINE}"
+    local position="${COMP_POINT}"
+    
+    COMPREPLY=($(winget complete --word="$word" --commandline="$commandline" --position="$position" 2>/dev/null))
+}
+
+complete -F _winget_complete winget
+```
+
+Add this to your `~/.bashrc` or `~/.bash_completion`.
+
+### Zsh Example
+
+For Zsh, you would create a completion function:
+
+```zsh
+_winget() {
+    local word="${words[CURRENT]}"
+    local commandline="${words}"
+    local position=$CURSOR
+    
+    completions=("${(@f)$(winget complete --word="$word" --commandline="$commandline" --position="$position" 2>/dev/null)}")
+    _describe 'winget' completions
+}
+
+compdef _winget winget
+```
+
+Add this to your `~/.zshrc`.
+
+<Note>
+  These Bash and Zsh examples are basic implementations. You may need to adjust them based on your specific shell configuration and requirements.
+</Note>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Tab completion not working">
+    **Check WinGet version:**
+    ```bash
+    winget --version
+    ```
+    
+    Ensure you have v0.1.42241 or later.
+    
+    **Verify profile loaded:**
+    ```powershell
+    Get-Command Register-ArgumentCompleter
+    ```
+    
+    **Test complete command manually:**
+    ```bash
+    winget complete --word="" --commandline="winget" --position=6
+    ```
+  </Accordion>
+  
+  <Accordion title="Completions are outdated">
+    The completion command queries WinGet in real-time, so outdated completions usually mean your source needs updating:
+    
+    ```bash
+    winget source update
+    ```
+  </Accordion>
+  
+  <Accordion title="PowerShell execution policy error">
+    If you get an error about execution policy when loading your profile:
+    
+    ```powershell
+    Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+    ```
+    
+    See [about execution policies](https://docs.microsoft.com/powershell/module/microsoft.powershell.core/about/about_execution_policies) for more information.
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Commands" icon="terminal" href="/cli/install">
+    Learn about all available WinGet commands
+  </Card>
+  
+  <Card title="Settings" icon="gear" href="/configuration/settings">
+    Customize WinGet behavior and preferences
+  </Card>
+</CardGroup>

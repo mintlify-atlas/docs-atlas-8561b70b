@@ -1,0 +1,664 @@
+---
+title: Private Sources
+description: Set up and manage private package repositories for WinGet in enterprise environments
+---
+
+# Private Sources
+
+Create and manage custom package sources for WinGet, enabling organizations to distribute internal applications and control package availability.
+
+## Understanding Sources
+
+WinGet sources provide the package metadata and download locations for applications. While the default `winget` source serves the public repository, organizations can add private sources for:
+
+- Internal enterprise applications
+- Custom package versions
+- Approved software catalogs
+- Isolated development environments
+
+<Warning>
+  Only add sources from trusted, secure locations. Sources have access to install software on client machines.
+</Warning>
+
+## Source Types
+
+### Microsoft.PreIndexed.Package
+
+Pre-indexed package sources (default type):
+
+```bash
+winget source add --name Contoso \
+  --arg "https://contoso.com/cache" \
+  --type Microsoft.PreIndexed.Package
+```
+
+<Accordion title="Characteristics">
+  - Uses a pre-built package index
+  - Optimized for fast searches
+  - Requires index generation infrastructure
+  - Recommended for large catalogs
+</Accordion>
+
+### Microsoft.Rest
+
+REST API-based sources:
+
+```bash
+winget source add --name ContosoRest \
+  --arg "https://api.contoso.com/packages" \
+  --type Microsoft.Rest
+```
+
+<Accordion title="Characteristics">
+  - Dynamic queries via REST API
+  - No pre-indexing required
+  - More flexible for smaller catalogs
+  - Supports custom HTTP headers
+</Accordion>
+
+## Managing Sources
+
+### Adding a Source
+
+<Steps>
+  <Step title="Identify Source Details">
+    Gather required information:
+    - Source name (friendly identifier)
+    - Source URL or UNC path
+    - Source type (if not default)
+  </Step>
+  
+  <Step title="Add the Source">
+    ```bash
+    winget source add --name CompanyApps \
+      --arg "https://packages.company.com/cache"
+    ```
+  </Step>
+  
+  <Step title="Verify Addition">
+    ```bash
+    winget source list
+    ```
+    
+    Your source should appear in the output.
+  </Step>
+</Steps>
+
+### Listing Sources
+
+View all configured sources:
+
+```bash
+winget source list
+```
+
+View details for a specific source:
+
+```bash
+winget source list --name winget
+```
+
+Output includes:
+- **Name**: Source identifier
+- **Type**: Source type
+- **Arg**: URL or path
+- **Data**: Optional package name
+- **Updated**: Last update timestamp
+
+### Updating Sources
+
+Update a specific source:
+
+```bash
+winget source update --name CompanyApps
+```
+
+Update all sources:
+
+```bash
+winget source update
+```
+
+<Note>
+  Source updates fetch the latest package index. WinGet automatically updates sources based on the configured interval (default: 15 minutes).
+</Note>
+
+### Removing a Source
+
+Remove a source by name:
+
+```bash
+winget source remove --name CompanyApps
+```
+
+<Warning>
+  Removing a source doesn't uninstall packages from that source. It only prevents future installations.
+</Warning>
+
+### Resetting Sources
+
+Reset to default configuration:
+
+```bash
+winget source reset
+```
+
+<Warning>
+  This removes ALL sources and restores only the default `winget` source. Use with caution.
+</Warning>
+
+### Exporting Source Configuration
+
+Export current source configuration:
+
+```bash
+winget source export
+```
+
+This outputs JSON representing your source configuration, useful for:
+- Backup and restore
+- Sharing configuration with team members
+- Group Policy configuration
+
+## REST Source Configuration
+
+### Custom HTTP Headers
+
+Pass custom headers to REST sources for authentication or feature flags:
+
+```bash
+winget install --id Contoso.App \
+  --source ContosoRest \
+  --header "X-Custom-Token: abc123"
+```
+
+<Note>
+  The header is sent as the value of the `Windows-Package-Manager` HTTP header to the REST source.
+</Note>
+
+### Header Limitations
+
+- Maximum length: 1024 characters
+- Requires `--source` to specify a REST source
+- Ignored for non-REST sources (with warning)
+
+### Supported Commands with Headers
+
+<CodeGroup>
+```bash Search
+winget search vscode --source ContosoRest \
+  --header "Environment: Production"
+```
+
+```bash Install
+winget install --id Contoso.App \
+  --source ContosoRest \
+  --header "Team: Engineering"
+```
+
+```bash Show
+winget show --id Contoso.App \
+  --source ContosoRest \
+  --header "Version: Latest"
+```
+</CodeGroup>
+
+## Source Priority
+
+When multiple sources contain the same package:
+
+### Default Behavior
+
+WinGet searches all sources and may prompt for disambiguation:
+
+```bash
+winget install --id Git.Git
+```
+
+If found in multiple sources, specify explicitly:
+
+```bash
+winget install --id Git.Git --source winget
+```
+
+### Source Priority Feature
+
+Enable experimental source priority:
+
+```json
+{
+  "experimentalFeatures": {
+    "sourcePriority": true
+  }
+}
+```
+
+<Note>
+  With source priority enabled, higher-priority sources appear first in search results and are preferred for new installations.
+</Note>
+
+Configure source priorities via Group Policy (see [Group Policy Guide](/guides/group-policy)).
+
+## Enterprise Source Deployment
+
+### Network Share (UNC Path)
+
+Deploy sources via network shares:
+
+```bash
+winget source add --name InternalApps \
+  --arg "\\fileserver\packages\cache"
+```
+
+<Accordion title="Requirements">
+  - Share must be accessible to all client machines
+  - Read permissions for all users
+  - Network connectivity to file server
+  - Index files must be kept up-to-date
+</Accordion>
+
+### HTTPS Repository
+
+Secure source hosting:
+
+```bash
+winget source add --name SecureApps \
+  --arg "https://secure-packages.contoso.com/cache" \
+  --type Microsoft.PreIndexed.Package
+```
+
+<Accordion title="Best Practices">
+  - Use HTTPS for all remote sources
+  - Implement certificate pinning where possible
+  - Monitor access logs for anomalies
+  - Keep source infrastructure patched
+</Accordion>
+
+### Azure Blob Storage
+
+Host package indexes in Azure:
+
+```bash
+winget source add --name AzureApps \
+  --arg "https://contosopkgs.blob.core.windows.net/packages/cache"
+```
+
+<Note>
+  Configure blob storage with anonymous read access or integrate authentication via custom headers for REST sources.
+</Note>
+
+## Group Policy Integration
+
+### Additional Sources Policy
+
+Define sources via Group Policy that users cannot remove:
+
+<Steps>
+  <Step title="Export Source Configuration">
+    On a reference machine:
+    
+    ```bash
+    winget source list --name CompanyApps
+    ```
+    
+    Note the configuration details.
+  </Step>
+  
+  <Step title="Configure Policy">
+    In Group Policy Editor:
+    
+    1. Navigate to: `Computer Configuration > Administrative Templates > Windows Components > Desktop App Installer`
+    2. Enable: `Enable Windows Package Manager Additional Sources`
+    3. Add source with format: `{"Name":"CompanyApps","Arg":"https://...","Type":"Microsoft.PreIndexed.Package"}`
+  </Step>
+  
+  <Step title="Deploy Policy">
+    Apply GPO to target OUs. Sources appear automatically on client machines.
+  </Step>
+</Steps>
+
+<Warning>
+  Sources defined via `Additional Sources` policy cannot be removed by users.
+</Warning>
+
+### Allowed Sources Policy
+
+Restrict users to specific sources only:
+
+<Steps>
+  <Step title="Enable Policy">
+    Enable: `Enable Windows Package Manager Allowed Sources`
+  </Step>
+  
+  <Step title="Define Allowed Sources">
+    List each permitted source:
+    
+    ```json
+    {"Name":"winget","Arg":"https://cdn.winget.microsoft.com/cache","Type":"Microsoft.PreIndexed.Package"}
+    {"Name":"CompanyApps","Arg":"https://packages.company.com/cache","Type":"Microsoft.PreIndexed.Package"}
+    ```
+  </Step>
+  
+  <Step title="Test Enforcement">
+    Users can only add/remove sources listed in the policy.
+  </Step>
+</Steps>
+
+<Note>
+  See the [Group Policy Guide](/guides/group-policy) for detailed policy configuration.
+</Note>
+
+## Building a Private Source
+
+### Index Structure Requirements
+
+For `Microsoft.PreIndexed.Package` sources:
+
+1. **Package manifests**: YAML files describing each package
+2. **Index database**: SQLite database with package metadata
+3. **Index file**: `index.db` at the source root
+
+### Manifest Repository
+
+Organize manifests in a repository structure:
+
+```text
+manifests/
+├── contoso/
+│   ├── app1/
+│   │   ├── 1.0.0/
+│   │   │   ├── contoso.app1.installer.yaml
+│   │   │   ├── contoso.app1.locale.en-US.yaml
+│   │   │   └── contoso.app1.yaml
+│   │   └── 2.0.0/
+│   └── app2/
+└── fabrikam/
+```
+
+### Index Generation
+
+Use the WinGet source tools to generate indexes:
+
+```bash
+# Example using winget-pkgs tools
+./Tools/GeneratePackageIndex.ps1 -ManifestsPath ./manifests -OutputPath ./cache
+```
+
+<Note>
+  Index generation tools are available in the [winget-pkgs repository](https://github.com/microsoft/winget-pkgs).
+</Note>
+
+### Hosting Considerations
+
+<CardGroup cols={2}>
+  <Card title="Bandwidth" icon="gauge-high">
+    Sources should handle concurrent client requests. Use CDN for larger deployments.
+  </Card>
+  
+  <Card title="Update Frequency" icon="clock">
+    Re-generate indexes when manifests change. Automate with CI/CD pipelines.
+  </Card>
+  
+  <Card title="Versioning" icon="code-branch">
+    Maintain old package versions in archive for rollback scenarios.
+  </Card>
+  
+  <Card title="Security" icon="shield">
+    Host over HTTPS, implement access controls, audit package submissions.
+  </Card>
+</CardGroup>
+
+## REST API Implementation
+
+### API Endpoints
+
+Implement these endpoints for a REST source:
+
+<Accordion title="Search Packages">
+  **Endpoint**: `GET /packages?query={query}`
+  
+  Returns packages matching the search query.
+  
+  **Response**:
+  ```json
+  {
+    "Data": [
+      {
+        "PackageIdentifier": "Contoso.App1",
+        "PackageName": "Contoso Application",
+        "Publisher": "Contoso Ltd"
+      }
+    ]
+  }
+  ```
+</Accordion>
+
+<Accordion title="Get Package Details">
+  **Endpoint**: `GET /packages/{packageId}`
+  
+  Returns full manifest for a specific package.
+  
+  **Response**:
+  ```json
+  {
+    "PackageIdentifier": "Contoso.App1",
+    "Versions": [
+      {
+        "PackageVersion": "1.0.0",
+        "Installers": [
+          {
+            "Architecture": "x64",
+            "InstallerType": "msi",
+            "InstallerUrl": "https://downloads.contoso.com/app1-1.0.0-x64.msi",
+            "InstallerSha256": "abc123..."
+          }
+        ]
+      }
+    ]
+  }
+  ```
+</Accordion>
+
+### Custom Header Processing
+
+Read the `Windows-Package-Manager` header for custom behavior:
+
+```javascript
+app.get('/packages', (req, res) => {
+  const customHeader = req.headers['windows-package-manager'];
+  
+  // Process header for authentication, routing, etc.
+  if (customHeader) {
+    // Custom logic based on header value
+  }
+  
+  // Return package data
+});
+```
+
+### Authentication Strategies
+
+<CodeGroup>
+```bash Bearer Token
+# Client sends header
+winget install --id Contoso.App \
+  --source ContosoAPI \
+  --header "Bearer eyJhbGc..."
+
+# Server validates token in header
+```
+
+```bash API Key
+# Client sends API key
+winget search contoso \
+  --source ContosoAPI \
+  --header "ApiKey:abc-123-def-456"
+
+# Server validates key
+```
+</CodeGroup>
+
+<Warning>
+  Headers are sent in plain text unless using HTTPS. Always use encrypted connections for sensitive data.
+</Warning>
+
+## Common Workflows
+
+### Multi-Source Installation
+
+Search across all sources but install from specific one:
+
+```bash
+# Search all sources
+winget search nodejs
+
+# Install from company source
+winget install --id OpenJS.NodeJS --source CompanyApps -e
+```
+
+### Source-Specific Upgrades
+
+Upgrade packages from a particular source:
+
+```bash
+winget upgrade --source CompanyApps
+```
+
+### Testing New Sources
+
+Validate source connectivity before deployment:
+
+```bash
+# Add test source
+winget source add --name TestSource --arg "https://test.contoso.com/cache"
+
+# Test search
+winget search test --source TestSource
+
+# Test installation
+winget install --id Test.Package --source TestSource
+
+# Remove after testing
+winget source remove --name TestSource
+```
+
+## Troubleshooting
+
+<Accordion title="Source Not Updating">
+  **Symptoms**: Packages don't appear after adding to source
+  
+  **Solutions**:
+  1. Force update: `winget source update --name YourSource`
+  2. Check network connectivity to source URL
+  3. Verify index file timestamp at source location
+  4. Check firewall/proxy settings
+  5. Remove and re-add source
+</Accordion>
+
+<Accordion title="HTTP 403/404 Errors">
+  **Symptoms**: Cannot access source
+  
+  **Solutions**:
+  1. Verify URL is correct
+  2. Check anonymous read permissions
+  3. Test URL in browser
+  4. Review server access logs
+  5. Verify SSL/TLS certificate validity
+</Accordion>
+
+<Accordion title="Duplicate Package Errors">
+  **Symptoms**: Same package ID in multiple sources
+  
+  **Solutions**:
+  1. Always specify `--source` when installing
+  2. Use `--exact` flag for precise matching
+  3. Consider source priority feature
+  4. Review source naming conventions
+</Accordion>
+
+<Accordion title="Index Corruption">
+  **Symptoms**: Search returns inconsistent results
+  
+  **Solutions**:
+  1. Regenerate source index
+  2. Clear client cache: `winget source reset`
+  3. Force source update
+  4. Verify index.db file integrity
+</Accordion>
+
+## Security Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Use HTTPS" icon="lock">
+    Always use encrypted connections for remote sources. Never expose package repositories over plain HTTP.
+  </Card>
+  
+  <Card title="Validate Packages" icon="check-double">
+    Implement package validation and scanning before adding to private sources.
+  </Card>
+  
+  <Card title="Access Control" icon="user-shield">
+    Restrict who can submit packages to your private source. Use authentication and authorization.
+  </Card>
+  
+  <Card title="Audit Logging" icon="clipboard-list">
+    Log all package submissions, modifications, and access attempts for security review.
+  </Card>
+  
+  <Card title="Hash Verification" icon="fingerprint">
+    Always include SHA256 hashes in manifests. WinGet validates downloads against these hashes.
+  </Card>
+  
+  <Card title="Network Isolation" icon="network-wired">
+    Consider network segmentation for internal package repositories.
+  </Card>
+</CardGroup>
+
+## Performance Optimization
+
+### Caching Strategy
+
+Implement caching at multiple levels:
+
+1. **CDN caching**: For global deployments
+2. **Proxy caching**: For large offices
+3. **Client caching**: WinGet automatically caches indexes
+
+### Index Optimization
+
+- Keep index files compact
+- Remove old package versions periodically
+- Implement index file compression
+- Use incremental index updates where possible
+
+### Bandwidth Management
+
+```json
+{
+  "source": {
+    "autoUpdateIntervalInMinutes": 60
+  },
+  "network": {
+    "downloader": "do",
+    "doProgressTimeoutInSeconds": 120
+  }
+}
+```
+
+Increase update intervals for bandwidth-constrained environments.
+
+## Related Resources
+
+<CardGroup cols={3}>
+  <Card title="Group Policy" href="/guides/group-policy" icon="shield">
+    Enforce source policies across your organization
+  </Card>
+  
+  <Card title="Configuration Files" href="/guides/configuration-files" icon="gear">
+    Configure source update intervals and behavior
+  </Card>
+  
+  <Card title="Package Management" href="/guides/package-management" icon="box">
+    Install and manage packages from private sources
+  </Card>
+</CardGroup>

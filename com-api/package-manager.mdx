@@ -1,0 +1,737 @@
+---
+title: 'PackageManager'
+description: 'Core interface for package installation, uninstallation, and catalog management'
+---
+
+## Overview
+
+The `PackageManager` class is the primary entry point for the Windows Package Manager COM API. It provides methods for:
+
+- Installing, upgrading, uninstalling, and repairing packages
+- Searching for packages across catalogs
+- Managing package catalogs (sources)
+- Tracking installation progress
+- Downloading packages without installation
+
+## Class Definition
+
+```csharp
+runtimeclass PackageManager
+{
+    PackageManager();
+    
+    // Catalog management
+    IVectorView<PackageCatalogReference> GetPackageCatalogs();
+    PackageCatalogReference GetPredefinedPackageCatalog(PredefinedPackageCatalog catalog);
+    PackageCatalogReference GetLocalPackageCatalog(LocalPackageCatalog catalog);
+    PackageCatalogReference GetPackageCatalogByName(String catalogName);
+    PackageCatalogReference CreateCompositePackageCatalog(CreateCompositePackageCatalogOptions options);
+    
+    IAsyncOperationWithProgress<AddPackageCatalogResult, Double> 
+        AddPackageCatalogAsync(AddPackageCatalogOptions options);
+    IAsyncOperationWithProgress<RemovePackageCatalogResult, Double> 
+        RemovePackageCatalogAsync(RemovePackageCatalogOptions options);
+    EditPackageCatalogResult EditPackageCatalog(EditPackageCatalogOptions options);
+    
+    // Package operations
+    IAsyncOperationWithProgress<InstallResult, InstallProgress> 
+        InstallPackageAsync(CatalogPackage package, InstallOptions options);
+    IAsyncOperationWithProgress<InstallResult, InstallProgress> 
+        UpgradePackageAsync(CatalogPackage package, InstallOptions options);
+    IAsyncOperationWithProgress<UninstallResult, UninstallProgress> 
+        UninstallPackageAsync(CatalogPackage package, UninstallOptions options);
+    IAsyncOperationWithProgress<RepairResult, RepairProgress> 
+        RepairPackageAsync(CatalogPackage package, RepairOptions options);
+    IAsyncOperationWithProgress<DownloadResult, PackageDownloadProgress> 
+        DownloadPackageAsync(CatalogPackage package, DownloadOptions options);
+    
+    // Progress tracking
+    IAsyncOperationWithProgress<InstallResult, InstallProgress> 
+        GetInstallProgress(CatalogPackage package, PackageCatalogInfo catalogInfo);
+    IAsyncOperationWithProgress<UninstallResult, UninstallProgress> 
+        GetUninstallProgress(CatalogPackage package, PackageCatalogInfo catalogInfo);
+    IAsyncOperationWithProgress<DownloadResult, PackageDownloadProgress> 
+        GetDownloadProgress(CatalogPackage package, PackageCatalogInfo catalogInfo);
+    
+    // Version info
+    String Version { get; };
+}
+```
+
+## Constructor
+
+### PackageManager()
+
+Creates a new instance of the PackageManager.
+
+<CodeGroup>
+```csharp C#
+var manager = new PackageManager();
+```
+
+```cpp C++
+PackageManager manager;
+```
+</CodeGroup>
+
+## Catalog Methods
+
+### GetPackageCatalogs()
+
+Retrieves all available package catalogs (sources).
+
+<ResponseField name="Returns" type="IVectorView<PackageCatalogReference>">
+  A collection of package catalog references
+</ResponseField>
+
+<CodeGroup>
+```csharp C#
+var manager = new PackageManager();
+var catalogs = manager.GetPackageCatalogs();
+
+foreach (var catalogRef in catalogs)
+{
+    if (!catalogRef.IsComposite)
+    {
+        var info = catalogRef.Info;
+        Console.WriteLine($"{info.Name}: {info.Type}");
+        Console.WriteLine($"  Last Updated: {info.LastUpdateTime}");
+        Console.WriteLine($"  Origin: {info.Origin}");
+    }
+}
+```
+
+```cpp C++
+PackageManager manager;
+auto catalogs = manager.GetPackageCatalogs();
+
+for (auto const& catalogRef : catalogs)
+{
+    if (!catalogRef.IsComposite())
+    {
+        auto info = catalogRef.Info();
+        std::wcout << info.Name().c_str() << L": " 
+                  << info.Type().c_str() << std::endl;
+    }
+}
+```
+</CodeGroup>
+
+### GetPredefinedPackageCatalog()
+
+Gets a reference to a predefined catalog.
+
+<ParamField path="predefinedPackageCatalog" type="PredefinedPackageCatalog" required>
+  The predefined catalog to retrieve
+</ParamField>
+
+<ResponseField name="Returns" type="PackageCatalogReference">
+  Reference to the predefined catalog
+</ResponseField>
+
+**PredefinedPackageCatalog enum values:**
+- `OpenWindowsCatalog` - The official WinGet community repository
+- `MicrosoftStore` - Microsoft Store catalog
+- `DesktopFrameworks` - Desktop framework packages
+- `OpenWindowsCatalogFont` - Font packages catalog
+
+<CodeGroup>
+```csharp C#
+var manager = new PackageManager();
+var catalogRef = manager.GetPredefinedPackageCatalog(
+    PredefinedPackageCatalog.OpenWindowsCatalog
+);
+
+var connectResult = await catalogRef.ConnectAsync();
+if (connectResult.Status == ConnectResultStatus.Ok)
+{
+    var catalog = connectResult.PackageCatalog;
+    // Use catalog for searches
+}
+```
+
+```cpp C++
+PackageManager manager;
+auto catalogRef = manager.GetPredefinedPackageCatalog(
+    PredefinedPackageCatalog::OpenWindowsCatalog
+);
+
+auto connectResult = co_await catalogRef.ConnectAsync();
+if (connectResult.Status() == ConnectResultStatus::Ok)
+{
+    auto catalog = connectResult.PackageCatalog();
+}
+```
+</CodeGroup>
+
+### GetLocalPackageCatalog()
+
+Gets a reference to a local package catalog.
+
+<ParamField path="localPackageCatalog" type="LocalPackageCatalog" required>
+  The local catalog to retrieve
+</ParamField>
+
+**LocalPackageCatalog enum values:**
+- `InstalledPackages` - Catalog of installed packages
+- `InstallingPackages` - Catalog of packages currently being installed
+
+<CodeGroup>
+```csharp C#
+var manager = new PackageManager();
+var catalogRef = manager.GetLocalPackageCatalog(
+    LocalPackageCatalog.InstalledPackages
+);
+
+var connectResult = await catalogRef.ConnectAsync();
+if (connectResult.Status == ConnectResultStatus.Ok)
+{
+    // Search installed packages
+    var options = new FindPackagesOptions();
+    var result = await connectResult.PackageCatalog.FindPackagesAsync(options);
+    
+    Console.WriteLine($"Installed packages: {result.Matches.Count}");
+}
+```
+
+```cpp C++
+PackageManager manager;
+auto catalogRef = manager.GetLocalPackageCatalog(
+    LocalPackageCatalog::InstalledPackages
+);
+
+auto connectResult = co_await catalogRef.ConnectAsync();
+if (connectResult.Status() == ConnectResultStatus::Ok)
+{
+    FindPackagesOptions options;
+    auto result = co_await connectResult.PackageCatalog().FindPackagesAsync(options);
+}
+```
+</CodeGroup>
+
+### GetPackageCatalogByName()
+
+Gets a package catalog by its registered name.
+
+<ParamField path="catalogName" type="String" required>
+  Name of the catalog (e.g., "winget", "msstore")
+</ParamField>
+
+<CodeGroup>
+```csharp C#
+var manager = new PackageManager();
+var catalogRef = manager.GetPackageCatalogByName("winget");
+
+if (catalogRef != null)
+{
+    var info = catalogRef.Info;
+    Console.WriteLine($"Found catalog: {info.Name}");
+    Console.WriteLine($"Source: {info.Argument}");
+}
+```
+
+```cpp C++
+PackageManager manager;
+auto catalogRef = manager.GetPackageCatalogByName(L"winget");
+
+if (catalogRef)
+{
+    auto info = catalogRef.Info();
+    std::wcout << L"Found catalog: " << info.Name().c_str() << std::endl;
+}
+```
+</CodeGroup>
+
+### CreateCompositePackageCatalog()
+
+Creates a composite catalog that combines multiple catalogs for unified searching.
+
+<ParamField path="options" type="CreateCompositePackageCatalogOptions" required>
+  Options for creating the composite catalog
+</ParamField>
+
+<CodeGroup>
+```csharp C#
+var manager = new PackageManager();
+
+var options = new CreateCompositePackageCatalogOptions()
+{
+    CompositeSearchBehavior = CompositeSearchBehavior.AllCatalogs
+};
+
+// Add winget and installed catalogs
+options.Catalogs.Add(
+    manager.GetPredefinedPackageCatalog(PredefinedPackageCatalog.OpenWindowsCatalog)
+);
+options.Catalogs.Add(
+    manager.GetLocalPackageCatalog(LocalPackageCatalog.InstalledPackages)
+);
+
+var compositeCatalog = manager.CreateCompositePackageCatalog(options);
+var connectResult = await compositeCatalog.ConnectAsync();
+
+if (connectResult.Status == ConnectResultStatus.Ok)
+{
+    // Search across all catalogs
+    var findOptions = new FindPackagesOptions();
+    var result = await connectResult.PackageCatalog.FindPackagesAsync(findOptions);
+}
+```
+
+```cpp C++
+PackageManager manager;
+
+CreateCompositePackageCatalogOptions options;
+options.CompositeSearchBehavior(
+    CompositeSearchBehavior::AllCatalogs
+);
+
+options.Catalogs().Append(
+    manager.GetPredefinedPackageCatalog(
+        PredefinedPackageCatalog::OpenWindowsCatalog
+    )
+);
+options.Catalogs().Append(
+    manager.GetLocalPackageCatalog(
+        LocalPackageCatalog::InstalledPackages
+    )
+);
+
+auto compositeCatalog = manager.CreateCompositePackageCatalog(options);
+auto connectResult = co_await compositeCatalog.ConnectAsync();
+```
+</CodeGroup>
+
+### AddPackageCatalogAsync()
+
+Adds a new package catalog to the system.
+
+<ParamField path="options" type="AddPackageCatalogOptions" required>
+  Options for the new catalog
+</ParamField>
+
+<ResponseField name="Returns" type="IAsyncOperationWithProgress<AddPackageCatalogResult, Double>">
+  Async operation with progress (0-100)
+</ResponseField>
+
+<CodeGroup>
+```csharp C#
+var manager = new PackageManager();
+
+var options = new AddPackageCatalogOptions()
+{
+    Name = "contoso",
+    SourceUri = "https://contoso.com/packages",
+    Type = "Microsoft.PreIndexed.Package",
+    TrustLevel = PackageCatalogTrustLevel.Trusted
+};
+
+var operation = manager.AddPackageCatalogAsync(options);
+operation.Progress = (op, progress) =>
+{
+    Console.WriteLine($"Progress: {progress}%");
+};
+
+var result = await operation;
+if (result.Status == AddPackageCatalogStatus.Ok)
+{
+    Console.WriteLine("Catalog added successfully");
+}
+else
+{
+    Console.WriteLine($"Failed: {result.Status}");
+    Console.WriteLine($"Error: 0x{result.ExtendedErrorCode:X}");
+}
+```
+
+```cpp C++
+PackageManager manager;
+
+AddPackageCatalogOptions options;
+options.Name(L"contoso");
+options.SourceUri(L"https://contoso.com/packages");
+options.Type(L"Microsoft.PreIndexed.Package");
+options.TrustLevel(PackageCatalogTrustLevel::Trusted);
+
+auto operation = manager.AddPackageCatalogAsync(options);
+operation.Progress([](auto const& op, double progress)
+{
+    std::wcout << L"Progress: " << progress << L"%" << std::endl;
+});
+
+auto result = co_await operation;
+if (result.Status() == AddPackageCatalogStatus::Ok)
+{
+    std::wcout << L"Catalog added successfully" << std::endl;
+}
+```
+</CodeGroup>
+
+## Package Operation Methods
+
+### InstallPackageAsync()
+
+Installs a package with the specified options.
+
+<ParamField path="package" type="CatalogPackage" required>
+  The package to install
+</ParamField>
+
+<ParamField path="options" type="InstallOptions" required>
+  Installation options
+</ParamField>
+
+<ResponseField name="Returns" type="IAsyncOperationWithProgress<InstallResult, InstallProgress>">
+  Async operation with installation progress
+</ResponseField>
+
+See [Install Options](/com-api/install-options) for detailed options documentation.
+
+<CodeGroup>
+```csharp C#
+var manager = new PackageManager();
+
+// Assume 'package' was found via search
+var options = new InstallOptions()
+{
+    PackageInstallMode = PackageInstallMode.Silent,
+    PackageInstallScope = PackageInstallScope.User,
+    AcceptPackageAgreements = true,
+    LogOutputPath = @"C:\Logs\install.log"
+};
+
+var operation = manager.InstallPackageAsync(package, options);
+
+operation.Progress = (op, progress) =>
+{
+    Console.WriteLine($"State: {progress.State}");
+    
+    switch (progress.State)
+    {
+        case PackageInstallProgressState.Downloading:
+            Console.WriteLine($"Download: {progress.DownloadProgress * 100:F1}%");
+            Console.WriteLine($"Downloaded: {progress.BytesDownloaded} / {progress.BytesRequired}");
+            break;
+            
+        case PackageInstallProgressState.Installing:
+            Console.WriteLine($"Install: {progress.InstallationProgress * 100:F1}%");
+            break;
+    }
+};
+
+var result = await operation;
+
+if (result.Status == InstallResultStatus.Ok)
+{
+    Console.WriteLine("Installation successful!");
+    if (result.RebootRequired)
+    {
+        Console.WriteLine("Reboot required to complete installation");
+    }
+}
+else
+{
+    Console.WriteLine($"Installation failed: {result.Status}");
+    Console.WriteLine($"Extended Error: 0x{result.ExtendedErrorCode:X8}");
+    
+    if (result.Status == InstallResultStatus.InstallError)
+    {
+        Console.WriteLine($"Installer returned: 0x{result.InstallerErrorCode:X}");
+    }
+}
+```
+
+```cpp C++
+PackageManager manager;
+
+InstallOptions options;
+options.PackageInstallMode(PackageInstallMode::Silent);
+options.PackageInstallScope(PackageInstallScope::User);
+options.AcceptPackageAgreements(true);
+
+auto operation = manager.InstallPackageAsync(package, options);
+
+operation.Progress([](auto const& op, InstallProgress const& progress)
+{
+    std::wcout << L"State: " << static_cast<int>(progress.State) << std::endl;
+    
+    if (progress.State == PackageInstallProgressState::Downloading)
+    {
+        std::wcout << L"Download: " << (progress.DownloadProgress * 100) 
+                  << L"%" << std::endl;
+    }
+});
+
+auto result = co_await operation;
+
+if (result.Status() == InstallResultStatus::Ok)
+{
+    std::wcout << L"Installation successful!" << std::endl;
+}
+```
+</CodeGroup>
+
+### UpgradePackageAsync()
+
+Upgrades an installed package to a newer version.
+
+<ParamField path="package" type="CatalogPackage" required>
+  The package to upgrade
+</ParamField>
+
+<ParamField path="options" type="InstallOptions" required>
+  Upgrade options (uses InstallOptions)
+</ParamField>
+
+<CodeGroup>
+```csharp C#
+var manager = new PackageManager();
+
+// Get composite catalog to check for updates
+var compositeOptions = new CreateCompositePackageCatalogOptions();
+compositeOptions.Catalogs.Add(
+    manager.GetPredefinedPackageCatalog(PredefinedPackageCatalog.OpenWindowsCatalog)
+);
+compositeOptions.Catalogs.Add(
+    manager.GetLocalPackageCatalog(LocalPackageCatalog.InstalledPackages)
+);
+compositeOptions.CompositeSearchBehavior = CompositeSearchBehavior.RemotePackagesFromAllCatalogs;
+
+var compositeCatalog = manager.CreateCompositePackageCatalog(compositeOptions);
+var connectResult = await compositeCatalog.ConnectAsync();
+
+// Find packages with updates
+var findOptions = new FindPackagesOptions();
+var findResult = await connectResult.PackageCatalog.FindPackagesAsync(findOptions);
+
+foreach (var match in findResult.Matches)
+{
+    var package = match.CatalogPackage;
+    if (package.IsUpdateAvailable)
+    {
+        Console.WriteLine($"Upgrading {package.Name}...");
+        
+        var upgradeOptions = new InstallOptions()
+        {
+            PackageInstallMode = PackageInstallMode.Silent,
+            AllowUpgradeToUnknownVersion = true
+        };
+        
+        var result = await manager.UpgradePackageAsync(package, upgradeOptions);
+        Console.WriteLine($"Result: {result.Status}");
+    }
+}
+```
+
+```cpp C++
+PackageManager manager;
+
+// Create composite catalog for updates
+CreateCompositePackageCatalogOptions compositeOptions;
+compositeOptions.Catalogs().Append(
+    manager.GetPredefinedPackageCatalog(
+        PredefinedPackageCatalog::OpenWindowsCatalog
+    )
+);
+compositeOptions.Catalogs().Append(
+    manager.GetLocalPackageCatalog(
+        LocalPackageCatalog::InstalledPackages
+    )
+);
+compositeOptions.CompositeSearchBehavior(
+    CompositeSearchBehavior::RemotePackagesFromAllCatalogs
+);
+
+auto compositeCatalog = manager.CreateCompositePackageCatalog(compositeOptions);
+auto connectResult = co_await compositeCatalog.ConnectAsync();
+
+FindPackagesOptions findOptions;
+auto findResult = co_await connectResult.PackageCatalog().FindPackagesAsync(findOptions);
+
+for (auto const& match : findResult.Matches())
+{
+    auto package = match.CatalogPackage();
+    if (package.IsUpdateAvailable())
+    {
+        InstallOptions upgradeOptions;
+        upgradeOptions.PackageInstallMode(PackageInstallMode::Silent);
+        
+        auto result = co_await manager.UpgradePackageAsync(package, upgradeOptions);
+    }
+}
+```
+</CodeGroup>
+
+### UninstallPackageAsync()
+
+Uninstalls a package from the system.
+
+<ParamField path="package" type="CatalogPackage" required>
+  The package to uninstall
+</ParamField>
+
+<ParamField path="options" type="UninstallOptions" required>
+  Uninstallation options
+</ParamField>
+
+See [Uninstall Options](/com-api/uninstall-options) for details.
+
+<CodeGroup>
+```csharp C#
+var manager = new PackageManager();
+
+// Find installed package
+var catalogRef = manager.GetLocalPackageCatalog(
+    LocalPackageCatalog.InstalledPackages
+);
+var connectResult = await catalogRef.ConnectAsync();
+
+var findOptions = new FindPackagesOptions();
+findOptions.Selectors.Add(new PackageMatchFilter()
+{
+    Field = PackageMatchField.Id,
+    Value = "Microsoft.PowerToys",
+    Option = PackageFieldMatchOption.Equals
+});
+
+var findResult = await connectResult.PackageCatalog.FindPackagesAsync(findOptions);
+
+if (findResult.Matches.Count > 0)
+{
+    var package = findResult.Matches[0].CatalogPackage;
+    
+    var uninstallOptions = new UninstallOptions()
+    {
+        PackageUninstallMode = PackageUninstallMode.Silent
+    };
+    
+    var result = await manager.UninstallPackageAsync(package, uninstallOptions);
+    
+    if (result.Status == UninstallResultStatus.Ok)
+    {
+        Console.WriteLine("Uninstallation successful");
+    }
+}
+```
+
+```cpp C++
+PackageManager manager;
+
+auto catalogRef = manager.GetLocalPackageCatalog(
+    LocalPackageCatalog::InstalledPackages
+);
+auto connectResult = co_await catalogRef.ConnectAsync();
+
+FindPackagesOptions findOptions;
+PackageMatchFilter filter;
+filter.Field(PackageMatchField::Id);
+filter.Value(L"Microsoft.PowerToys");
+filter.Option(PackageFieldMatchOption::Equals);
+findOptions.Selectors().Append(filter);
+
+auto findResult = co_await connectResult.PackageCatalog().FindPackagesAsync(findOptions);
+
+if (findResult.Matches().Size() > 0)
+{
+    auto package = findResult.Matches().GetAt(0).CatalogPackage();
+    
+    UninstallOptions uninstallOptions;
+    uninstallOptions.PackageUninstallMode(PackageUninstallMode::Silent);
+    
+    auto result = co_await manager.UninstallPackageAsync(package, uninstallOptions);
+}
+```
+</CodeGroup>
+
+### DownloadPackageAsync()
+
+Downloads a package installer without installing it.
+
+<ParamField path="package" type="CatalogPackage" required>
+  The package to download
+</ParamField>
+
+<ParamField path="options" type="DownloadOptions" required>
+  Download options
+</ParamField>
+
+<CodeGroup>
+```csharp C#
+var manager = new PackageManager();
+
+var downloadOptions = new DownloadOptions()
+{
+    DownloadDirectory = @"C:\Downloads\Packages",
+    AcceptPackageAgreements = true,
+    SkipDependencies = false
+};
+
+var operation = manager.DownloadPackageAsync(package, downloadOptions);
+
+operation.Progress = (op, progress) =>
+{
+    if (progress.State == PackageDownloadProgressState.Downloading)
+    {
+        Console.WriteLine($"Downloaded: {progress.BytesDownloaded} / {progress.BytesRequired}");
+        Console.WriteLine($"Progress: {progress.DownloadProgress * 100:F1}%");
+    }
+};
+
+var result = await operation;
+
+if (result.Status == DownloadResultStatus.Ok)
+{
+    Console.WriteLine($"Download complete. Files saved to: {downloadOptions.DownloadDirectory}");
+}
+```
+
+```cpp C++
+PackageManager manager;
+
+DownloadOptions downloadOptions;
+downloadOptions.DownloadDirectory(L"C:\\Downloads\\Packages");
+downloadOptions.AcceptPackageAgreements(true);
+
+auto operation = manager.DownloadPackageAsync(package, downloadOptions);
+
+operation.Progress([](auto const& op, PackageDownloadProgress const& progress)
+{
+    if (progress.State == PackageDownloadProgressState::Downloading)
+    {
+        std::wcout << L"Progress: " << (progress.DownloadProgress * 100) 
+                  << L"%" << std::endl;
+    }
+});
+
+auto result = co_await operation;
+```
+</CodeGroup>
+
+## Properties
+
+### Version
+
+Gets the version of the Windows Package Manager.
+
+<ResponseField name="Type" type="String">
+  Version string (e.g., "1.7.10514")
+</ResponseField>
+
+<CodeGroup>
+```csharp C#
+var manager = new PackageManager();
+Console.WriteLine($"WinGet version: {manager.Version}");
+```
+
+```cpp C++
+PackageManager manager;
+std::wcout << L"WinGet version: " << manager.Version().c_str() << std::endl;
+```
+</CodeGroup>
+
+## Related Types
+
+- [PackageCatalog](/com-api/package-catalog) - Catalog search and package retrieval
+- [InstallOptions](/com-api/install-options) - Installation configuration
+- [UninstallOptions](/com-api/uninstall-options) - Uninstallation configuration
+- [Events & Progress](/com-api/events-progress) - Progress tracking patterns
