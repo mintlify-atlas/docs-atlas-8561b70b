@@ -1,0 +1,231 @@
+---
+title: winget repair
+description: Repairs an installed package using WinGet
+---
+
+Repairs a malfunctioning or corrupted installed package. The repair command provides a unified way to fix applications regardless of installer type.
+
+## Usage
+
+```bash
+winget repair [[-q] <query>] [<options>]
+```
+
+## Description
+
+The `repair` command attempts to fix issues with installed applications such as corrupted files, missing dependencies, or broken registry entries. It uses the native repair capabilities of the installer type (MSI, MSIX, MSStore) or custom repair switches specified in the package manifest.
+
+<Note>
+The package must be installed for repair to work. Use `winget list` to verify the package is installed.
+</Note>
+
+## Arguments
+
+<ParamField query="query" type="string">
+  The query used to search for the package. Can be the package name, ID, or moniker.
+</ParamField>
+
+## Options
+
+### Package Selection
+
+<ParamField query="--id" type="string">
+  Filter by the exact package identifier. Use this for precision when multiple packages match.
+</ParamField>
+
+<ParamField query="--name" type="string">
+  Filter by package name.
+</ParamField>
+
+<ParamField query="--moniker" type="string">
+  Filter by package moniker.
+</ParamField>
+
+<ParamField query="-v, --version" type="string">
+  Specify the version to repair. If not specified, repairs the installed version.
+</ParamField>
+
+<ParamField query="--source" type="string">
+  Limit search to the specified source (e.g., `winget`, `msstore`).
+</ParamField>
+
+### Installer Behavior
+
+<ParamField query="-m, --manifest" type="path">
+  Path to a local manifest (YAML) file to use for repair.
+</ParamField>
+
+<ParamField query="--scope" type="string">
+  Select install scope: `user` or `machine`.
+</ParamField>
+
+<ParamField query="-a, --architecture" type="string">
+  Select the architecture: `x86`, `x64`, `arm`, or `arm64`.
+</ParamField>
+
+<ParamField query="-i, --interactive" type="boolean">
+  Run the repair in interactive mode with installer UI.
+</ParamField>
+
+<ParamField query="-h, --silent" type="boolean">
+  Run the repair in silent mode without user interaction.
+</ParamField>
+
+<ParamField query="--locale" type="string">
+  Specify the locale to use (e.g., `en-US`, `fr-FR`).
+</ParamField>
+
+### Additional Options
+
+<ParamField query="-o, --log" type="path">
+  Path to write the log file.
+</ParamField>
+
+<ParamField query="--force" type="boolean">
+  Force the repair operation even if there are warnings.
+</ParamField>
+
+<ParamField query="--accept-package-agreements" type="boolean">
+  Accept all package license agreements automatically.
+</ParamField>
+
+<ParamField query="--accept-source-agreements" type="boolean">
+  Accept all source license agreements automatically.
+</ParamField>
+
+<ParamField query="--custom-header" type="string">
+  Optional Windows-Package-Manager REST source HTTP header.
+</ParamField>
+
+## Examples
+
+### Repair by Name
+
+```bash
+winget repair "Visual Studio Code"
+```
+
+Searches for and repairs Visual Studio Code.
+
+### Repair by ID
+
+```bash
+winget repair --id Microsoft.VisualStudioCode
+```
+
+Repairs using the exact package identifier.
+
+### Repair Specific Version
+
+```bash
+winget repair --id Microsoft.PowerShell --version 7.4.0
+```
+
+Repairs a specific version of PowerShell.
+
+### Silent Repair
+
+```bash
+winget repair Git.Git --silent
+```
+
+Repairs Git silently without showing installer UI.
+
+### Interactive Repair
+
+```bash
+winget repair "Microsoft 365" --interactive
+```
+
+Repairs Microsoft 365 with the installer UI for user interaction.
+
+### Repair from Manifest
+
+```bash
+winget repair --manifest .\app-manifest.yaml
+```
+
+Uses a local manifest file to repair the package.
+
+## Repair Behavior by Installer Type
+
+The repair process varies depending on the installer type:
+
+### Native Repair Support
+
+<AccordionGroup>
+  <Accordion title="MSI/WIX Installers">
+    Uses the built-in MSI repair feature via `msiexec` with default repair options. Repairs the installation by re-copying files and rewriting registry entries.
+  </Accordion>
+
+  <Accordion title="MSIX Packages">
+    Uses the Windows MSIX API to re-register the package, which attempts to repair corrupted or missing files.
+  </Accordion>
+
+  <Accordion title="Microsoft Store Apps">
+    Calls the Microsoft Store API (`StartProductInstallAsync`) with the repair option to fix the application.
+  </Accordion>
+</AccordionGroup>
+
+### Custom Repair Switches
+
+For installer types like Burn, EXE, Nullsoft, and Inno, the manifest must specify:
+- **Repair switch**: The command-line argument for repair
+- **RepairBehavior**: How to execute the repair
+
+#### RepairBehavior Options
+
+| Behavior | Description |
+|----------|-------------|
+| `Modify` | Uses the ARP `ModifyPath` with the repair switch |
+| `Uninstaller` | Uses the ARP `UninstallString` with the repair switch |
+| `Installer` | Downloads the installer and runs it with the repair switch |
+
+<Note>
+If the manifest doesn't specify a repair switch for custom installer types, the repair command will fail with an error.
+</Note>
+
+## Exit Codes
+
+| Code | Meaning |
+|------|---------|
+| 0 | Repair completed successfully |
+| -1978335189 (0x8A15000B) | Package not found |
+| -1978335169 (0x8A15001F) | Package not installed |
+| -1978335215 (0x8A150011) | Repair not supported for this installer type |
+
+## Common Issues
+
+<AccordionGroup>
+  <Accordion title="Package not found">
+    Verify the package is installed using `winget list`. The package must be present on the system to repair it.
+    
+    ```bash
+    winget list <query>
+    ```
+  </Accordion>
+
+  <Accordion title="Repair not supported">
+    Some installer types (particularly portable apps) don't support repair. Check the package manifest or try reinstalling instead:
+    
+    ```bash
+    winget install --id <package-id> --force
+    ```
+  </Accordion>
+
+  <Accordion title="Insufficient permissions">
+    Some repairs require administrator privileges. Run your terminal as administrator and try again.
+  </Accordion>
+</AccordionGroup>
+
+## Related Commands
+
+- [winget install](/cli/install) - Install or reinstall a package
+- [winget uninstall](/cli/uninstall) - Uninstall a package
+- [winget list](/cli/list) - List installed packages
+- [winget upgrade](/cli/upgrade) - Upgrade packages
+
+## See Also
+
+- [Microsoft Learn: Repair options](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/msiexec#repair-options)
+- [Repair Support Specification](https://github.com/microsoft/winget-cli/blob/master/doc/specs/%23148%20-%20Repair%20Support.md)

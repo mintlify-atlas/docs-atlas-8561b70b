@@ -81,6 +81,7 @@
               "cli/install",
               "cli/uninstall",
               "cli/upgrade",
+              "cli/repair",
               "cli/download",
               "cli/list",
               "cli/search",
